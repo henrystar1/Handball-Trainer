@@ -87,11 +87,21 @@ export async function ensureStage(quiet) {
   return app.stage;
 }
 app.ensureStage = ensureStage;
+// Legende und Joystick immer über der sichtbaren unteren Leiste platzieren
+let layoutT = 0;
+function layoutOverlays() {
+  let top = innerHeight;
+  for (const id of ['player-bar', 'trainer-bar', 'ref-bar']) { const el = $(id); if (el && !el.hidden && el.offsetParent) top = Math.min(top, el.getBoundingClientRect().top); }
+  const gap = innerHeight - top + 12;
+  $('role-legend').style.bottom = gap + 'px';
+  $('ref-stick').style.bottom = gap + 8 + 'px';
+}
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now;
   if (app.screen === 'home' && app.bg && !app.exporting) { bgUpdate(dt); return; }
   if (app.screen !== 'stage-ui' || !app.mode || app.exporting) return;
+  if ((layoutT -= dt) < 0) { layoutT = 0.4; layoutOverlays(); }
   app.mode.update(dt);
   app.stage.render(dt);
 }

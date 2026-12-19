@@ -160,7 +160,13 @@ export class Game {
     // Angriff: Ballzirkulation + Spielzug (nicht bei Konter/7 m)
     let playName = '';
     if (!['konter', '7m'].includes(o.kind)) {
-      if (r() < 0.6) steps.push({ dur: 1.1, text: 'Ball laufen lassen.', pass: { to: r() < 0.5 ? 'RL' : 'RR', at: 0.1 } }, { dur: 1.0, text: '', pass: { to: 'RM', at: 0.1 } });
+      // Ballzirkulation wie im echten Spiel: 2–6 Pässe durch den Rückraum (manchmal bis auf Außen), zurück zu RM
+      const CH = ['LA', 'RL', 'RM', 'RR', 'RA'];
+      let at = 2; const seq = [];
+      const out = 2 + Math.floor(r() * 3);
+      for (let k = 0; k < out; k++) { const dir = at <= 1 ? 1 : at >= 3 ? -1 : (r() < 0.5 ? -1 : 1); at = clamp(at + dir, at === 2 ? 1 : 0, at === 2 ? 3 : 4); if (at === 0 || at === 4) { if (r() < 0.6) { at = at === 0 ? 1 : 3; } } seq.push(CH[at]); }
+      while (at !== 2) { at += at < 2 ? 1 : -1; seq.push(CH[at]); }
+      seq.forEach((to, k) => steps.push({ dur: ['LA', 'RA'].includes(to) ? 1.25 : 1.05, text: k === 0 ? 'Ball laufen lassen – die Abwehr soll sich bewegen.' : '', pass: { to, at: 0.1 } }));
       if (r() < 0.2) {
         const s = r() < 0.5 ? 'RL' : 'RR';
         playName = 'Rückraumwurf';

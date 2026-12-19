@@ -19,6 +19,11 @@ async def main():
                 elif k == 'shot': await pg.screenshot(path=st[1])
                 elif k == 'eval': r = await pg.evaluate(st[1]); print('EVAL', json.dumps(r)[:800])
                 elif k == 'tap': await pg.mouse.click(st[1], st[2])
+                elif k == 'path':
+                    pts = st[1]; await pg.mouse.move(*pts[0]); await pg.mouse.down()
+                    for i in range(1, len(pts)):
+                        for j in range(1, 6): await pg.mouse.move(pts[i-1][0]+(pts[i][0]-pts[i-1][0])*j/5, pts[i-1][1]+(pts[i][1]-pts[i-1][1])*j/5)
+                    await pg.mouse.up()
                 elif k == 'drag':
                     await pg.mouse.move(st[1], st[2]); await pg.mouse.down(); 
                     for i in range(1,11): await pg.mouse.move(st[1]+(st[3]-st[1])*i/10, st[2]+(st[4]-st[2])*i/10)

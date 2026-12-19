@@ -11,7 +11,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export class Decision {
   constructor(app) { this.app = app; this.n = 0; this.right = 0; this.view = 'player'; }
   open() {
-    $('stage-title').textContent = 'Entscheidungen';
+    $('stage-title').textContent = 'Angriffs-Entscheidungen';
     $('more-btn').hidden = true;
     $('question').hidden = true;
     this.next();

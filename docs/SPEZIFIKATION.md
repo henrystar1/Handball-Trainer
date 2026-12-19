@@ -92,6 +92,10 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 ## Absprachen 6. Runde
 - Abwehrtraining mit Entscheidungen: auf den Ball, auf den Mann, Passweg zumachen, aushelfen. Abwehr dort immer 6:0, Bewertung mit Erklärung; die Szene läuft mit der gewählten Entscheidung weiter.
 
+## Absprachen 7. Runde
+- Editor: Laufwege frei zeichnen (Kurven), nicht nur gerade Linien.
+- Bewegungen und Abwehrverhalten weiter verbessern, Design überarbeiten, Fehlersuche.
+
 ## Offene Punkte / Ideen
 - Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen

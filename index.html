@@ -28,16 +28,26 @@
       <div class="logo">🤾</div>
       <div><h1>Handball Taktik</h1><p class="sub">Spielzüge, Abwehr &amp; Regeln lernen – in 3D</p></div>
     </header>
+    <h3 class="sect">Anschauen</h3>
     <div class="tiles">
-      <button class="tile big" data-go="library"><span class="ti">▶️</span><b>Spielzüge</b><small>Abspielen und aus jeder Perspektive ansehen</small></button>
-      <button class="tile big" data-go="trainer"><span class="ti">🛡️</span><b>Abwehr-Trainer</b><small>Ball passen – die Abwehr verschiebt sich</small></button>
+      <button class="tile big" data-go="library"><span class="ti">▶️</span><b>Spielzüge</b><small>53 Spielzüge abspielen und aus jeder Perspektive ansehen</small></button>
       <button class="tile big" data-go="game"><span class="ti">🏟️</span><b>Ganzes Spiel</b><small>Zwei Teams spielen mit Spielzügen, Kontern, Fouls und Toren</small></button>
+      <button class="tile big" data-go="trainer"><span class="ti">🛡️</span><b>Abwehr-Trainer</b><small>Ball passen – die Abwehr verschiebt sich</small></button>
+    </div>
+    <h3 class="sect">Trainieren</h3>
+    <div class="tiles">
       <button class="tile" data-go="defdecision"><span class="ti">🧱</span><b>Abwehr-Entscheidungen</b><small>Ball, Mann, Passweg oder aushelfen?</small></button>
+      <button class="tile" data-go="decision"><span class="ti">🧠</span><b>Angriffs-Entscheidungen</b><small>Werfen, passen oder durchbrechen?</small></button>
+      <button class="tile" data-go="quiz"><span class="ti">❓</span><b>Quiz</b><small>Laufwege &amp; Abwehrregeln</small></button>
+    </div>
+    <h3 class="sect">Schiedsrichter</h3>
+    <div class="tiles">
       <button class="tile" data-go="referee"><span class="ti">🟨</span><b>Schiri-Simulator</b><small>Selbst laufen und pfeifen – mit Erklärung</small></button>
       <button class="tile" data-go="rulequiz"><span class="ti">📏</span><b>Regel-Quiz</b><small>Situation ansehen: Was pfeift der Schiri?</small></button>
-      <button class="tile" data-go="decision"><span class="ti">🧠</span><b>Entscheidungen</b><small>Was würdest du tun?</small></button>
-      <button class="tile" data-go="quiz"><span class="ti">❓</span><b>Quiz</b><small>Laufwege &amp; Abwehrregeln</small></button>
-      <button class="tile" data-go="editor-new"><span class="ti">✏️</span><b>Spielzug zeichnen</b><small>Eigene Spielzüge erstellen</small></button>
+    </div>
+    <h3 class="sect">Eigene Spielzüge</h3>
+    <div class="tiles">
+      <button class="tile" data-go="editor-new"><span class="ti">✏️</span><b>Spielzug zeichnen</b><small>Laufwege, Pässe, Sperren und Wurf selbst zeichnen</small></button>
       <button class="tile" data-go="mine"><span class="ti">📁</span><b>Meine Spielzüge</b><small id="mine-count">Gespeichert &amp; geteilt</small></button>
     </div>
     <div class="foot">
@@ -136,6 +146,7 @@
       <button class="tool" data-tool="screen"><span>⊥</span>Sperre</button>
       <button class="tool" data-tool="shot"><span>🎯</span>Wurf</button>
       <button class="tool" data-tool="erase"><span>⌫</span>Löschen</button>
+      <button class="tool undo" id="ed-undo" disabled><span>↶</span>Zurück</button>
     </div>
     <div class="ed-hint glass" id="ed-hint"></div>
   </div>
@@ -146,11 +157,11 @@
       <input id="ed-text" placeholder="Erklärung zu diesem Schritt (optional)" maxlength="120">
     </div>
     <div class="row">
-      <button class="btn ghost" id="ed-roster">👥 Spieler</button>
-      <button class="btn ghost" id="ed-del-step">🗑 Schritt</button>
+      <button class="btn ghost" id="ed-roster">👥<span class="lbl"> Spieler</span></button>
+      <button class="btn ghost" id="ed-del-step">🗑<span class="lbl"> Schritt</span></button>
       <span class="grow"></span>
-      <button class="btn" id="ed-save">💾 Speichern</button>
-      <button class="btn primary" id="ed-play">▶ In 3D ansehen</button>
+      <button class="btn" id="ed-save">💾<span class="lbl"> Speichern</span></button>
+      <button class="btn primary" id="ed-play">▶ <span class="lbl">In </span>3D<span class="lbl"> ansehen</span></button>
     </div>
   </div>
 </section>

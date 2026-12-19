@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from './config.js';
 import { STAND_Y, BODY } from './human.js';
-import { flightPos, stepLength, dutyFactor } from './sim.js';
+import { flightPos, stepLength, dutyFactor, gaitDir } from './sim.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const TAU = Math.PI * 2;
@@ -44,7 +44,8 @@ export class Motion {
     let dx, dz;
     if (v > 0.25) { dx = sp.vx / v; dz = sp.vz / v; } else { dx = Math.sin(sp.yaw); dz = Math.cos(sp.yaw); }
     // Fuß landet so vor dem Körper, dass die Stützphase mittig unter dem Becken liegt
-    const cyc = 2 * stepLength(sp.spd), D = dutyFactor(sp.spd) * cyc;
+    const [lat, back] = gaitDir(sp.vx, sp.vz, sp.yaw);
+    const cyc = 2 * stepLength(sp.spd, lat, back, sp.stance), D = dutyFactor(sp.spd) * cyc;
     const fo = clamp(D * 0.45, 0.03, 0.5);
     const w = 0.1 + 0.09 * sp.stance;
     // links (+X lokal) in Weltkoordinaten
@@ -183,6 +184,22 @@ export class Motion {
       hand.palm = null; hand.bend = 0;
       if (stance > 0.4 && !ent.gk) { hand.palm = -side * 0.2; }
       if (ent.gk) { hand.palm = Math.PI * 0.0 - side * 0.2; hand.bend = -0.3; }
+    }
+
+    // ---------------- Aktive Abwehr: am Ballführer Blockarm hoch (auf seiner Wurfseite), andere Hand am Gegner
+    if (ent.team === 'B' && !ent.gk && ctx.holder >= 0 && tl.ents[ctx.holder]?.team === 'A' && stance > 0.3) {
+      const o = tl.sample(ctx.holder, t, this.o || (this.o = {}));
+      toLocal(s, o.x, o.z, tmp);
+      const lx = tmp[0], lz = tmp[1], d = Math.hypot(lx, lz);
+      const w = stance * clamp((2.1 - d) / 0.8, 0, 1) * clamp((lz - 0.1) / 0.3, 0, 1);
+      if (w > 0.01) {
+        const lefty2 = !!tl.ents[ctx.holder].lefty, c = Math.cos(o.yaw), n = Math.sin(o.yaw), sg = lefty2 ? 1 : -1;
+        toLocal(s, o.x + sg * c * 0.3, o.z - sg * n * 0.3, tmp);
+        const bi = tmp[0] >= 0 ? 0 : 1, bsd = bi === 0 ? 1 : -1, oi = 1 - bi;
+        H[bi].pos.lerp(V(bsd * 0.24, shY + 0.52, shZ + 0.26), w); H[bi].pole.set(bsd, -0.3, -0.4).normalize(); H[bi].palm = -bsd * 0.1;
+        const reachZ = clamp(lz - 0.3, 0.25, 0.55);
+        H[oi].pos.lerp(V(clamp(lx * 0.5, -0.25, 0.25) - bsd * 0.12, shY - 0.38, shZ + reachZ), w * 0.85); H[oi].pole.set(-bsd, -0.7, -0.3).normalize();
+      }
     }
 
     // ---------------- Ball halten

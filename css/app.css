@@ -237,3 +237,32 @@ body.bg3d #home .tile.big { background: linear-gradient(160deg, rgba(40,52,70,.8
 #home .tile.big .ti { background: linear-gradient(135deg, #ffb020, #ff6a3d); }
 .refcalls kbd { font: 600 11px/1 ui-monospace, monospace; padding: 2px 5px; border-radius: 5px; background: rgba(255,255,255,.14); margin-right: 2px; }
 #ref-level { border: 1px dashed rgba(255,255,255,.3); }
+
+.tool.undo:disabled { opacity: .35; }
+.tool.undo { margin-top: 6px; border-top: 1px solid rgba(255,255,255,.08); border-radius: 0 0 10px 10px; }
+
+@media (max-width: 560px) { #editor .ed-bottom .lbl { display: none; } #editor .ed-bottom .btn { padding-left: 14px; padding-right: 14px; } }
+
+/* ---- Design-Überarbeitung 0.6 */
+:root { --panel: #161b22; --panel2: #1e2530; --line: rgba(255,255,255,.085); --shadow: 0 8px 28px rgba(0,0,0,.35); }
+body { font-feature-settings: "ss01", "tnum"; }
+.sect { font-size: 12.5px; font-weight: 750; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 22px 2px 10px; }
+.hero + .sect { margin-top: 4px; }
+.tiles + .sect { margin-top: 24px; }
+.tile { position: relative; overflow: hidden; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset; }
+.tile::after { content: ""; position: absolute; inset: auto -30% -60% auto; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(255,176,32,.10), transparent 70%); pointer-events: none; opacity: 0; transition: opacity .2s; }
+.tile:hover::after { opacity: 1; }
+.tile b { letter-spacing: -.01em; }
+@media (min-width: 760px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 759px) { .tile.big { grid-column: span 2; } .tile { min-height: 112px; } }
+.btn { transition: background .15s, border-color .15s, transform .08s; }
+.btn:hover { border-color: rgba(255,255,255,.2); }
+.btn.primary { background: linear-gradient(180deg, #ffbe3d, #ffa20f); box-shadow: 0 4px 14px rgba(255,162,15,.25); }
+.btn:focus-visible, .chip:focus-visible, .tile:focus-visible, .opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.glass { box-shadow: var(--shadow); }
+.coach { border-left: 3px solid var(--accent); }
+.card { transition: background .15s, border-color .15s; }
+.card:hover { border-color: rgba(255,176,32,.35); }
+.opt { transition: background .15s, border-color .15s; }
+.opt:hover { border-color: rgba(255,255,255,.22); }
+.foot { margin-top: 26px; }

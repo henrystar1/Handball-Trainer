@@ -395,8 +395,8 @@ export class Sim {
     const sp = Math.hypot(s.vx, s.vz);
     s.spd = lerp(s.spd, sp, 0.18);
     const v = s.spd;
-    const lat = sp > 0.2 ? Math.abs(s.vx * Math.cos(s.yaw) - s.vz * Math.sin(s.yaw)) / sp : 0;
-    const stepLen = stepLength(v, lat);
+    const [lat, back] = gaitDir(s.vx, s.vz, s.yaw);
+    const stepLen = stepLength(v, lat, back, s.stance);
     let rate = v / (2 * stepLen);
     const turning = Math.abs(s.yawRate) > 0.9;
     if (v > 0.12 || turning) rate = Math.max(rate, 1.35);
@@ -866,7 +866,7 @@ export class Sim {
     let q = 0.25 + clamp((block - 0.9) / 2.2, 0, 1) * 0.45 + clamp((11 - dist) / 5, 0, 1) * 0.3 - clamp((angle - 0.9) * 0.6, 0, 0.35);
     if (this.dyn) q += (this.rand() - 0.5) * 0.3; // Tagesform: auch gute Chancen werden mal gehalten
     this.lastShotQuality = q;
-    return q >= 0.7 ? 'goal' : 'save';
+    return q >= (this.dyn ? 0.74 : 0.7) ? 'goal' : 'save';
   }
 
   afterShot(seg, t) {
@@ -914,7 +914,9 @@ const _step = Sim.prototype.step;
 Sim.prototype.step = function () { _step.call(this); this.updateScreens(); };
 
 /** Schrittlänge (ein Schritt = halber Zyklus) abhängig vom Tempo */
-export function stepLength(v, lat = 0) { return clamp(0.34 + 0.16 * v, 0.42, 1.42) * (1 - 0.35 * lat); }
+/** Schrittlänge: seitwärts (Abwehr-Sidestep) und rückwärts deutlich kürzere, schnellere Schritte */
+export function stepLength(v, lat = 0, back = 0, stance = 0) { return clamp(0.34 + 0.16 * v, 0.42, 1.42) * (1 - 0.45 * lat) * (1 - 0.3 * back) * (1 - 0.32 * clamp(stance, 0, 1)); }
+export function gaitDir(vx, vz, yaw) { const sp = Math.hypot(vx, vz); if (sp < 0.2) return [0, 0]; const f = (vx * Math.sin(yaw) + vz * Math.cos(yaw)) / sp; return [Math.abs(vx * Math.cos(yaw) - vz * Math.sin(yaw)) / sp, Math.max(0, -f)]; }
 export function dutyFactor(v) { return lerp(0.62, 0.3, clamp((v - 1.4) / 4.4, 0, 1)); }
 function easeSeg(seg, u) {
   if (seg.ease === 'lin') return u;
@@ -970,8 +972,12 @@ export function compilePlay(play, sys, opts = {}) {
   sim.demo = opts.demo ?? !play.custom;
   let t = opts.lead ?? 0.6; // kurz stehen, dann geht es los
   sim.marker(0, 0, play.intro || 'Grundaufstellung');
+  const cur = {}; for (const [k, v] of Object.entries(play.setup.att || {})) cur[k] = v;
   play.steps.forEach((s, k) => {
-    const dur = s.dur || 1.4;
+    let dur = s.dur || 1.4;
+    // Eigene Spielzüge: lange (gezeichnete) Laufwege bekommen genug Zeit, damit niemand sprintet
+    if (play.custom) for (const [id, m] of Object.entries(s.moves || {})) { const path = Array.isArray(m) ? m : m.path; if (!cur[id] || !path?.length) continue; const L = polyLen([cur[id], ...path]); dur = Math.max(dur, L / 5.2 + 0.25); }
+    for (const [id, m] of Object.entries(s.moves || {})) { const path = Array.isArray(m) ? m : m.path; if (path?.length) cur[id] = path[path.length - 1]; }
     sim.marker(t, k + 1, s.text || '');
     for (const [id, m] of Object.entries(s.moves || {})) {
       const o = Array.isArray(m) ? { path: m } : m;

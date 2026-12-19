@@ -10,7 +10,7 @@ const EXTRA_POS = { KM2: [13.8, 2.2] };
 let ed = null;
 
 export function openEditor(play) {
-  if (!ed) ed = new Editor();
+  if (!ed) ed = window.__ed = new Editor();
   ed.load(play);
   show('editor');
   requestAnimationFrame(() => ed.resize());
@@ -22,7 +22,9 @@ class Editor {
     this.cv = $('board'); this.ctx = this.cv.getContext('2d');
     this.tool = 'move'; this.step = 0; this.sel = null; this.drag = null;
     addEventListener('resize', () => { if (app.screen === 'editor') this.resize(); });
-    document.querySelectorAll('.tool').forEach(b => b.onclick = () => this.setTool(b.dataset.tool));
+    document.querySelectorAll('.tool[data-tool]').forEach(b => b.onclick = () => this.setTool(b.dataset.tool));
+    $('ed-undo').onclick = () => this.undo();
+    addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !/INPUT|TEXTAREA/.test(e.target.tagName) && document.getElementById('editor').classList.contains('on')) { e.preventDefault(); this.undo(); } });
     const cv = this.cv;
     cv.addEventListener('pointerdown', (e) => this.down(e));
     cv.addEventListener('pointermove', (e) => this.move(e));
@@ -33,7 +35,7 @@ class Editor {
     $('ed-sys').onclick = () => systemSheet(this.play.sys, (v) => { this.play.sys = v; if (v === '5:0') this.play.setup.defCount = 5; else delete this.play.setup.defCount; this.dirty = true; this.refresh(); }, { allow5: true });
     $('ed-dur').oninput = (e) => { const s = this.cur(); if (!s) return; s.dur = +e.target.value; $('ed-dur-v').textContent = s.dur.toFixed(1) + ' s'; this.dirty = true; this.schedulePreview(); };
     $('ed-text').oninput = (e) => { const s = this.cur(); if (s) s.text = e.target.value; else this.play.intro = e.target.value; this.dirty = true; };
-    $('ed-del-step').onclick = () => this.deleteStep();
+    $('ed-del-step').onclick = () => { this.snap(); this.deleteStep(); this.commit(); };
     $('ed-roster').onclick = () => this.roster();
     $('ed-save').onclick = () => this.save();
     $('ed-play').onclick = () => { if (!this.play.steps.length) { toast('Erst mit ＋ einen Schritt anlegen'); return; } openPlay(JSON.parse(JSON.stringify(this.play)), { cam: 'tribune' }); };
@@ -45,7 +47,7 @@ class Editor {
       id: store.newId(), name: 'Mein Spielzug', custom: true, sys: app.sys || '6:0', desc: '',
       setup: { att: { ...BASE_POS }, ball: 'RM' }, steps: [],
     };
-    this.play.custom = true;
+    this.play.custom = true; this.hist = []; $('ed-undo').disabled = true;
     this.step = this.play.steps.length ? 1 : 0; this.sel = null; this.dirty = !play;
     $('ed-name').value = this.play.name;
     this.refresh();
@@ -56,7 +58,7 @@ class Editor {
   hint() {
     const s = this.step;
     const H = {
-      move: s === 0 ? 'Startaufstellung: Spieler an ihre Startposition ziehen.' : 'Spieler ziehen = Laufweg in diesem Schritt.',
+      move: s === 0 ? 'Startaufstellung: Spieler an ihre Startposition ziehen.' : 'Laufweg zeichnen: Spieler antippen und den Weg mit dem Finger/der Maus nachfahren – auch in Kurven.',
       pass: s === 0 ? 'Tippe auf den Spieler, der am Anfang den Ball hat.' : 'Tippe auf den Spieler, der den Ball bekommen soll.',
       screen: this.sel ? 'Jetzt auf den Abwehrspieler tippen, der gesperrt wird.' : 'Tippe zuerst auf den Spieler, der sperrt.',
       shot: 'Tippe irgendwo: Der Ballbesitzer wirft am Ende dieses Schritts.',
@@ -92,7 +94,7 @@ class Editor {
     this.schedulePreview(true);
     this.draw();
   }
-  addStep() { this.play.steps.push({ dur: 1.2, moves: {}, text: '' }); this.step = this.play.steps.length; this.dirty = true; if (this.tool === 'pass' && this.step === 1) this.setTool('move'); this.refresh(); }
+  addStep() { this.snap(); this.play.steps.push({ dur: 1.2, moves: {}, text: '' }); this.step = this.play.steps.length; this.dirty = true; if (this.tool === 'pass' && this.step === 1) this.setTool('move'); this.refresh(); this.commit(); }
   deleteStep() { if (!this.cur()) return; this.play.steps.splice(this.step - 1, 1); this.step = Math.min(this.step, this.play.steps.length); this.dirty = true; this.refresh(); }
 
   // Vorschau der Abwehr (Simulation)
@@ -197,7 +199,7 @@ class Editor {
       const hx = x0 + ux * e, hy = y0 + uy * e, h = 10;
       c.beginPath(); c.moveTo(hx + ux * h, hy + uy * h); c.lineTo(hx - uy * h * 0.6, hy + ux * h * 0.6); c.lineTo(hx + uy * h * 0.6, hy - ux * h * 0.6); c.fill();
     };
-    for (const [id, m] of Object.entries(s.moves || {})) { const p = Array.isArray(m) ? m : m.path; if (start[id]) arrow(start[id], p[p.length - 1], team, null, 4); }
+    for (const [id, m] of Object.entries(s.moves || {})) { const p = Array.isArray(m) ? m : m.path; if (start[id]) this.curve([start[id], ...p], team, R, 4); }
     const end = this.posAt(k + 1);
     const holder = this.holderAt(k);
     if (s.pass) { const to = [].concat(s.pass)[0].to; if (start[holder] && end[to]) arrow(start[holder], end[to], '#ffffff', [7, 6], 2.5); }
@@ -210,6 +212,21 @@ class Editor {
     }
     if (s.shot) { const sh = s.pass ? [].concat(s.pass)[0].to : holder; const p = end[sh]; if (p) arrow(p, [20.2, -p[1] * 0.25], '#ff453a', null, 3); }
     c.globalAlpha = 1;
+  }
+
+  /** Laufweg als geglättete Kurve mit Pfeilspitze (wie in der 3D-Ansicht) */
+  curve(pts, col, R, w) {
+    const c = this.ctx, P = smoothPts(pts).map(p => this.w2s(p[0], p[1]));
+    if (P.length < 2) return;
+    let tot = 0; for (let i = 1; i < P.length; i++) tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+    if (tot < 4) return;
+    // Anfang und Ende um den Spielerkreis kürzen
+    const cut = (arr, d) => { let acc = 0; for (let i = 1; i < arr.length; i++) { const L = Math.hypot(arr[i][0] - arr[i - 1][0], arr[i][1] - arr[i - 1][1]); if (acc + L >= d) { const u = (d - acc) / L; return [[arr[i - 1][0] + (arr[i][0] - arr[i - 1][0]) * u, arr[i - 1][1] + (arr[i][1] - arr[i - 1][1]) * u], ...arr.slice(i)]; } acc += L; } return arr.slice(-1); };
+    let Q = cut(P, R * 0.9); Q = cut(Q.slice().reverse(), R * 1.05 + 9).reverse();
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round';
+    c.beginPath(); Q.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke();
+    const e = Q[Q.length - 1], f = Q[Math.max(0, Q.length - 3)], L = Math.hypot(e[0] - f[0], e[1] - f[1]) || 1, ux = (e[0] - f[0]) / L, uy = (e[1] - f[1]) / L, h = 11;
+    c.beginPath(); c.moveTo(e[0] + ux * h, e[1] + uy * h); c.lineTo(e[0] - uy * h * 0.6, e[1] + ux * h * 0.6); c.lineTo(e[0] + uy * h * 0.6, e[1] - ux * h * 0.6); c.fill();
   }
 
   // ---------------------------------------------------------------- Eingabe
@@ -225,8 +242,18 @@ class Editor {
     return best;
   }
   local(e) { const r = this.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  /** Rückgängig: Zustand vor jeder Änderung merken */
+  snap() { this.hist = this.hist || []; this.snapJSON = JSON.stringify(this.play); }
+  commit() { if (this.snapJSON && this.snapJSON !== JSON.stringify(this.play)) { this.hist.push(this.snapJSON); if (this.hist.length > 50) this.hist.shift(); } this.snapJSON = null; $('ed-undo').disabled = !this.hist?.length; }
+  undo() {
+    if (!this.hist?.length) return;
+    const id = this.play.id; this.play = JSON.parse(this.hist.pop()); this.play.id = id;
+    this.step = Math.min(this.step, this.play.steps.length); this.dirty = true; this.sel = null;
+    $('ed-undo').disabled = !this.hist.length; this.refresh(); this.schedulePreview?.();
+  }
   down(e) {
     const [px, py] = this.local(e); this.cv.setPointerCapture?.(e.pointerId);
+    this.snap();
     const id = this.hit(px, py);
     if (this.tool === 'move') { if (id) { this.drag = { id }; this.sel = id; this.draw(); } return; }
     this.tap = { px, py, id };
@@ -239,13 +266,21 @@ class Editor {
     const id = this.drag.id;
     if (this.step === 0) this.play.setup.att[id] = [r2(x), r2(z)];
     else {
+      // Laufweg so aufzeichnen, wie er gezogen wird (Kurven bleiben erhalten)
       const s = this.cur(); s.moves = s.moves || {};
       const st = this.posAt(this.step)[id];
-      if (Math.hypot(st[0] - x, st[1] - z) < 0.3) delete s.moves[id]; else s.moves[id] = [[r2(x), r2(z)]];
+      const raw = this.drag.raw || (this.drag.raw = [st.slice()]);
+      const last = raw[raw.length - 1];
+      if (Math.hypot(last[0] - x, last[1] - z) > 0.25) raw.push([x, z]); else raw[raw.length - 1] = raw.length > 1 ? [x, z] : raw[0];
+      if (Math.hypot(st[0] - x, st[1] - z) < 0.3 && raw.length < 4) delete s.moves[id];
+      else s.moves[id] = simplify(raw, 0.22).slice(1).map(p => [r2(p[0]), r2(p[1])]);
     }
     this.dirty = true; this.draw();
   }
   up(e) {
+    try { this.up2(e); } finally { this.commit(); }
+  }
+  up2(e) {
     if (this.drag) { this.drag = null; this.schedulePreview(); return; }
     const t = this.tap; this.tap = null; if (!t) return;
     const s = this.cur(), id = t.id;
@@ -313,3 +348,24 @@ class Editor {
   }
 }
 const r2 = (v) => Math.round(v * 100) / 100;
+/** Ramer-Douglas-Peucker: gezeichnete Linie auf wenige Stützpunkte reduzieren */
+function simplify(pts, eps) {
+  if (pts.length < 3) return pts.slice();
+  const [a, b] = [pts[0], pts[pts.length - 1]], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1e-9;
+  let md = -1, mi = 0;
+  for (let i = 1; i < pts.length - 1; i++) { const d = Math.abs((pts[i][0] - a[0]) * dz - (pts[i][1] - a[1]) * dx) / L; if (d > md) { md = d; mi = i; } }
+  if (md <= eps) return [a, b];
+  return simplify(pts.slice(0, mi + 1), eps).slice(0, -1).concat(simplify(pts.slice(mi), eps));
+}
+/** Chaikin-Glättung wie in der Simulation */
+function smoothPts(pts) {
+  if (pts.length < 3) return pts;
+  let p = pts;
+  for (let it = 0; it < 2; it++) {
+    const q = [p[0]];
+    for (let k = 0; k < p.length - 1; k++) { const a = p[k], b = p[k + 1]; if (k > 0) q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]); if (k < p.length - 2) q.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); }
+    q.push(p[p.length - 1]); p = q;
+  }
+  return p;
+}
+

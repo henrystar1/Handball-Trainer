@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.6.0 – 19.12.2026
+- **Editor:** Laufwege werden so gezeichnet, wie man sie mit Finger/Maus zieht – auch Kurven (Linie wird automatisch geglättet und vereinfacht); lange Laufwege bekommen automatisch genug Zeit
+- **Editor:** Rückgängig-Knopf (↶) und Strg+Z; auf dem iPhone kompakte Knöpfe
+- **Abwehr:** Wer auf den Ballführer heraustritt, hebt den Blockarm auf dessen Wurfseite und hat die andere Hand am Gegner
+- **Bewegung:** kürzere, schnellere Schritte in Abwehrhaltung, seitwärts und rückwärts (keine Ausfallschritte mehr beim Heraustreten); Fußaufsatz passt jetzt genau zur Schrittfrequenz
+- **Ganzes Spiel:** längere Ballzirkulation (4–10 Pässe) vor dem Spielzug, Torhüter etwas stärker
+- **Design:** Menü in Bereiche gegliedert (Anschauen, Trainieren, Schiedsrichter, Eigene Spielzüge), überarbeitete Kacheln, Knöpfe und Hinweisboxen; „Entscheidungen“ heißt jetzt „Angriffs-Entscheidungen“
+- **Fehler behoben:** Legende im Abwehr-Trainer und Joystick im Schiri-Simulator lagen auf dem iPhone über den Knöpfen; Editor-Knöpfe ragten auf dem iPhone über den Rand
+
 ## 0.5.0 – 19.12.2026
 - **Abwehr-Entscheidungen** (neu im Menü): Du bist ein Abwehrspieler (gelber Ring, Kamera hinter dir). Die Szene stoppt, du wählst: **Auf den Ball**, **Auf den Mann**, **Passweg zumachen** oder **Aushelfen**. Danach läuft die Szene mit deiner Entscheidung weiter (Ballgewinn, Rückpass, Parade oder Tor), mit Bewertung (2/1/0 Punkte), Erklärung und „Beste Lösung zeigen“
 - 6 Situationen × 2 Seiten: Gegenspieler in Wurfdistanz, Passweg zum Außen, Kreisläufer im Rücken, Einläufer, Durchbruch neben dir, Stoßen ohne Ball
