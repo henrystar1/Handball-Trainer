@@ -62,7 +62,7 @@ export class Human {
     const skinC = SKIN[Math.floor(rand() * SKIN.length)];
     const mats = this.mats = {
       skin: std({ color: skinC, roughness: 0.62 }),
-      shirt: std({ color: kit.shirt, roughness: 0.78 }),
+      shirt: detail >= 2 ? new THREE.MeshPhysicalMaterial({ color: kit.shirt, roughness: 0.72, sheen: 0.7, sheenRoughness: 0.75, sheenColor: 0xffffff }) : std({ color: kit.shirt, roughness: 0.78 }),
       trim: std({ color: kit.trim, roughness: 0.7 }),
       shorts: std({ color: kit.shorts, roughness: 0.82 }),
       sock: std({ color: gk ? kit.shorts : kit.trim === 0xffffff ? 0xf2f2f2 : kit.shirt, roughness: 0.9 }),
@@ -98,6 +98,14 @@ export class Human {
     const headM = mk(headGeo, mats.skin, this.head); headM.position.y = 0.055;
     const hairGeo = new THREE.SphereGeometry(B.headR * 1.04, seg, Math.max(6, seg - 4), 0, Math.PI * 2, 0, Math.PI * 0.52); hairGeo.scale(0.92, 1.12, 1.04);
     const hairM = mk(hairGeo, mats.hair, this.head); hairM.position.set(0, 0.066, -0.008); hairM.rotation.x = -0.25;
+    // Frisur-Varianten (hohe Detailstufe): Zopf, Haarband, kurzer Schnitt
+    const hairStyle = rand();
+    if (detail >= 1 && hairStyle < 0.3) {
+      const tail = mk(new THREE.CapsuleGeometry(0.03, 0.12, 4, 8), mats.hair, this.head); tail.position.set(0, 0.02, -0.11); tail.rotation.x = 0.5;
+      const band = mk(new THREE.TorusGeometry(0.03, 0.008, 5, 10), mats.trim, this.head); band.position.set(0, 0.07, -0.095); band.rotation.x = 0.4;
+    } else if (detail >= 1 && hairStyle < 0.5) {
+      const hb = mk(new THREE.TorusGeometry(0.1, 0.011, 6, seg), mats.trim, this.head); hb.position.set(0, 0.105, 0); hb.rotation.x = Math.PI / 2 - 0.25; hb.scale.set(0.93, 1.05, 1);
+    }
     if (detail >= 1) {
       // Nase, Ohren, Augen
       const nose = mk(new THREE.ConeGeometry(0.016, 0.04, 6), mats.skin, this.head); nose.position.set(0, 0.045, 0.1); nose.rotation.x = Math.PI / 2 + 0.25;
@@ -127,8 +135,13 @@ export class Human {
         const tg = new THREE.CapsuleGeometry(0.012, 0.035, 3, 6);
         const th = mk(tg, mats.skin, hand); th.position.set(side * 0.035, -0.06, 0.018); th.rotation.z = -side * 0.55; th.rotation.x = 0.4;
       }
-      const sh = mk(new THREE.SphereGeometry(0.056, seg, Math.max(6, seg - 6)), mats.shirt); sh.scale.set(1, 0.95, 0.95);
-      return { side, upper, fore, hand, sh, elbow: V(), shoulder: V(), wrist: V() };
+      const sh = mk(new THREE.SphereGeometry(0.049, seg, Math.max(6, seg - 6)), mats.shirt); sh.scale.set(0.95, 1, 1);
+      // Ellbogen-Gelenk (verdeckt den Übergang Ober-/Unterarm)
+      const el = detail >= 1 ? mk(new THREE.SphereGeometry(0.041, Math.max(8, seg - 6), 8), gk ? mats.shirt : mats.skin) : null;
+      if (detail >= 2) { // Bizeps-Wölbung
+        const bi = mk(new THREE.SphereGeometry(0.036, 10, 8), mats.skin, upper); bi.scale.set(1, 2.2, 1); bi.position.set(0, -B.upper * 0.55, 0.014);
+      }
+      return { side, upper, fore, hand, sh, el, elbow: V(), shoulder: V(), wrist: V() };
     });
     // ---- Beine
     this.legs = [1, -1].map((side) => {
@@ -141,7 +154,10 @@ export class Human {
       const up = mk(detail ? limbGeo(0.25, [[0, 0.03], [0.15, 0.048], [0.6, 0.05], [0.9, 0.04], [1, 0.012]], seg, 1, 0.75) : new THREE.BoxGeometry(0.1, 0.08, 0.26), mats.shoe, foot);
       if (detail) { up.rotation.x = -Math.PI / 2; up.position.set(0, -0.035, -0.06); up.scale.set(1, 1, 0.9); } else up.position.set(0, -0.03, 0.06);
       const sole = mk(new THREE.BoxGeometry(0.1, 0.025, 0.27), mats.sole, foot); sole.position.set(0, -0.0625, 0.065);
-      return { side, thigh, shin, foot, hip: V(), knee: V(), ankle: V() };
+      // Knie-Gelenk und Wade
+      const kn = detail >= 1 ? mk(new THREE.SphereGeometry(0.054, Math.max(8, seg - 6), 8), gk ? mats.shorts : mats.skin) : null;
+      if (detail >= 2) { const calf = mk(new THREE.SphereGeometry(0.045, 10, 8), mats.skin, shin); calf.scale.set(1, 2.4, 1); calf.position.set(0, -B.shin * 0.3, -0.016); }
+      return { side, thigh, shin, foot, kn, hip: V(), knee: V(), ankle: V() };
     });
     this.root.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
     this._ballLocal = V();
@@ -180,6 +196,7 @@ export class Human {
       orient(L.thigh, L.hip, L.knee, f.yaw);
       orient(L.shin, L.knee, L.ankle, f.yaw);
       L.foot.position.copy(L.ankle);
+      if (L.kn) L.kn.position.copy(L.knee);
       L.foot.rotation.set(f.pitch || 0, f.yaw, f.roll || 0, 'YXZ');
     }
     // Arme
@@ -190,6 +207,7 @@ export class Human {
       solveTwoBone(A.shoulder, A.wrist, B.upper, B.fore, h.pole, A.elbow);
       _d.subVectors(A.wrist, A.elbow); const dl = _d.length(); if (dl > B.fore) A.wrist.copy(A.elbow).addScaledVector(_d, B.fore / dl);
       A.sh.position.copy(A.shoulder);
+      if (A.el) A.el.position.copy(A.elbow);
       orient(A.upper, A.shoulder, A.elbow, 0);
       orient(A.fore, A.elbow, A.wrist, 0);
       A.hand.position.copy(A.wrist);

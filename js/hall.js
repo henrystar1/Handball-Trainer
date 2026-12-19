@@ -52,17 +52,39 @@ export function buildHall(scene, q) {
   const pad = M({ color: 0x1f4f9a, roughness: 0.85 });
   add(box(0.06, 2.2, 8), pad, hx - 0.12, 1.1, 0); add(box(0.06, 2.2, 8), pad, -hx + 0.12, 1.1, 0);
 
-  // Decke
+  // Decke (eigene Gruppe, wird in der Ansicht von oben ausgeblendet)
+  const ceiling = new THREE.Group(); ceiling.name = 'ceiling'; hall.add(ceiling);
   const ceilMat = M({ color: 0xdedcd6, roughness: 0.95 });
   const sky = [-15, -5, 5, 15], sw = 3.2; let prev = -hx; const stripes = [];
   for (const sx of sky) { stripes.push([prev, sx - sw / 2]); prev = sx + sw / 2; } stripes.push([prev, hx]);
-  for (const [a, b] of stripes) add(box(b - a, 0.2, W + 0.4), ceilMat, (a + b) / 2, H + 0.1, 0);
+  for (const [a, b] of stripes) add(box(b - a, 0.2, W + 0.4), ceilMat, (a + b) / 2, H + 0.1, 0, { parent: ceiling });
   const skyMat = new THREE.MeshBasicMaterial({ color: 0xcfe6ff });
-  for (const sx of sky) { const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, W - 4), skyMat); m.rotation.x = Math.PI / 2; m.position.set(sx, H + 0.15, 0); hall.add(m); }
+  for (const sx of sky) { const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, W - 4), skyMat); m.rotation.x = Math.PI / 2; m.position.set(sx, H + 0.15, 0); ceiling.add(m); }
   const steel = M({ color: 0x59616b, roughness: 0.55, metalness: 0.7 });
-  for (let x = -hx + 2; x <= hx - 1; x += 4.4) add(box(0.35, 0.55, W), steel, x, H - 0.45, 0);
+  for (let x = -hx + 2; x <= hx - 1; x += 4.4) add(box(0.35, 0.55, W), steel, x, H - 0.45, 0, { parent: ceiling });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3dd });
-  for (const z of [-7, 0, 7]) for (let x = -18; x <= 18; x += 6) { add(box(2.4, 0.08, 0.35), lampMat, x, H - 0.78, z, { receive: false }); add(box(2.5, 0.06, 0.45), steel, x, H - 0.72, z, { receive: false }); }
+  for (const z of [-7, 0, 7]) for (let x = -18; x <= 18; x += 6) { add(box(2.4, 0.08, 0.35), lampMat, x, H - 0.78, z, { receive: false, parent: ceiling }); add(box(2.5, 0.06, 0.45), steel, x, H - 0.72, z, { receive: false, parent: ceiling }); }
+
+  // Anzeigetafel an der Nordwand
+  const sbCanvas = document.createElement('canvas'); sbCanvas.width = 512; sbCanvas.height = 192;
+  const sbTex = new THREE.CanvasTexture(sbCanvas); sbTex.colorSpace = THREE.SRGBColorSpace; sbTex.anisotropy = 4;
+  const sbFrame = add(box(4.4, 1.7, 0.2), M({ color: 0x15181d, roughness: 0.5 }), 0, 5.6, -hz + 0.12);
+  const sbScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 1.54), new THREE.MeshBasicMaterial({ map: sbTex, toneMapped: false }));
+  sbScreen.position.set(0, 5.6, -hz + 0.23); hall.add(sbScreen);
+  const scoreboard = {
+    set(o = {}) {
+      const x = sbCanvas.getContext('2d'); x.fillStyle = '#05070a'; x.fillRect(0, 0, 512, 192);
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = '#ffb020'; x.font = '700 44px system-ui, sans-serif'; x.fillText(o.time || '00:00', 256, 42);
+      x.font = '700 30px system-ui, sans-serif';
+      x.fillStyle = o.colA || '#ff4d58'; x.fillText((o.nameA || 'HEIM').toUpperCase(), 110, 90);
+      x.fillStyle = o.colB || '#4d8bff'; x.fillText((o.nameB || 'GAST').toUpperCase(), 402, 90);
+      x.fillStyle = '#f2f4f7'; x.font = '800 70px system-ui, sans-serif'; x.fillText(String(o.a ?? 0), 110, 148); x.fillText(String(o.b ?? 0), 402, 148);
+      x.fillStyle = '#5a6270'; x.fillText(':', 256, 142);
+      sbTex.needsUpdate = true;
+    },
+  };
+  scoreboard.set();
 
   // Auswechselbänke + Zeitnehmertisch (Südseite, außerhalb des Feldes)
   const benchMat = M({ color: 0x3a4250, roughness: 0.6 }), seatMat = M({ color: 0xb98b52, roughness: 0.6 });
@@ -88,7 +110,7 @@ export function buildHall(scene, q) {
   }
   scene.add(sun, sun.target);
   if (q.lights) { const fill = new THREE.PointLight(0xfff0dd, 60, 40, 1.4); fill.position.set(0, H - 1.2, 0); scene.add(fill); }
-  return { group: hall, floor, goals, sun };
+  return { group: hall, floor, goals, sun, ceiling, scoreboard };
 }
 
 /** Handballtor 3 x 2 m, rot-weiß, mit Netz. side=+1 → Tor bei x=+20 (Öffnung zeigt nach -x) */

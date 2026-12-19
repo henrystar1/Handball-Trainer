@@ -1,6 +1,6 @@
 # Spezifikation – Handball Trainer
 
-Stand: 19.12.2026. Festgelegt im Gespräch zwischen Henry und Claude. Grundlage war das Projekt `henrystar1/Sporthalle`. Dieses Projekt ist ein **eigenes Spiel**, die Sporthalle wird getrennt weiterentwickelt.
+Stand: 19.12.2026 (2. Runde). Festgelegt im Gespräch zwischen Henry und Claude. Grundlage war das Projekt `henrystar1/Sporthalle`. Dieses Projekt ist ein **eigenes Spiel**, die Sporthalle wird getrennt weiterentwickelt.
 
 ## Ziel
 Lernprogramm für Handball-Taktik: Spielzüge vorführen und Abwehrformationen verstehen, in 3D.
@@ -56,6 +56,19 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Teilen per Link, Speicher, Offline, Home-Bildschirm
 - MP4-Export aus jeder Perspektive, Auflösung wählbar (720p–4K), Quer-/Hochformat/Quadrat, Zeitlupe
 - Übersichtliches, leicht verständliches Menü
+
+## Absprachen 2. Runde (19.12.2026, nach Test durch Henry)
+- Schritte kürzer, keine Ausfallschritte; Bewegungen flüssiger (keine Stopps zwischen Schritten eines Spielzugs, abgerundete Laufwege, kein Überschießen)
+- Spieler springen in den Torraum (Außen „hüpfen“ realistisch hinein, Kreisläufer und Durchbrüche ebenso), landen im Kreis und laufen danach heraus
+- Konter: Antäuschen (Wurftäuschung, Torwart reagiert) und „Flieger“ weit in den Kreis
+- Kempa: Der Außen bleibt auf seiner Position und springt von außen hinein
+- Sperre und Absetzen: Kreisläufer sperrt den Halbverteidiger an der 6-m-Linie und rollt direkt daneben in die Lücke ab
+- Neue Wurfarten: Unterarmwurf, Rückraumwurf mit Block (Abwehrspieler springt mit hohen Armen)
+- Kamera „von oben“: Decke wird ausgeblendet; neue TV-Kamera, die dem Ball folgt
+- Auf den Auswechselbänken sitzen Spieler, Trainer stehen davor (mit Gesten); zwei Schiedsrichter (Feld und Tor) mit Pfiff-Gesten
+- Fouls: Abwehrspieler klammert → Pfiff → Freiwurf an der 9-m-Linie bzw. 7 m bei klarer Torchance
+- **Neuer Modus „Ganzes Spiel“**: Anwurf, Aufbau, Spielzüge aus der Bibliothek, Ballzirkulation, Rückraumwürfe, Konter, Fouls, Freiwurf, 7 m, Tore, Spielstand mit Uhr (5/10/20 Minuten oder endlos), Anzeigetafel in der Halle, Abwehrsysteme pro Team wählbar
+- Grafikstufe „Hoch“ realistischer (Gelenke, Muskeln, Frisuren, Trikotstoff)
 
 ## Offene Punkte / Ideen
 - Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren

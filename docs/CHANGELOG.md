@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.2.0 – 19.12.2026
+- Neuer Modus **Ganzes Spiel** (Anwurf, Aufbau, Spielzüge, Konter, Fouls, Freiwurf, 7 m, Tore, Spielstand, Uhr, Anzeigetafel)
+- Schiedsrichter (Feld/Tor) mit Pfiff-Gesten; Auswechselbänke mit Spielern; Trainer mit Gesten
+- Fouls mit Freiwurf bzw. 7 m
+- Sprünge in den Torraum, Flieger, Antäuschen beim Konter, Unterarmwurf, Block
+- Kürzere Schritte, Seitschritte in der Abwehr kürzer, nahtlose Übergänge zwischen Laufwegen, abgerundete Kurven, kein Überschießen
+- Sperre und Absetzen sowie Kempa korrigiert; 7-m-Abwehr bleibt hinter der 9-m-Linie
+- Kamera von oben ohne Decke, neue TV-Kamera
+- Figuren auf „Hoch“: Gelenke, Muskeln, Frisuren, Trikotstoff
+- Laufwege enden mit dem Wurf
+
 ## 0.1.0 – 19.12.2026
 Erste Version.
 - 3D-Halle mit festen Toren, nur Handball-Linien, Spielfeld 40 × 20 m

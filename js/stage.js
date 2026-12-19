@@ -1,10 +1,10 @@
 // 3D-Bühne: Renderer, Halle, Spieler, Ball, Overlays, Kamera. Zeigt eine Zeitachse zum Zeitpunkt t.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { QUALITY, BALL_R, lerp, clamp } from './config.js';
+import { QUALITY, BALL_R, lerp, clamp, REF_KITS, HALL } from './config.js';
 import { buildHall } from './hall.js';
-import { Human, STAND_Y } from './human.js';
-import { Motion, makePose } from './motion.js';
+import { Human, STAND_Y, BODY } from './human.js';
+import { Motion, makePose, sitPose, coachPose } from './motion.js';
 import { flightPos } from './sim.js';
 import { Overlay, labelSprite } from './overlay.js';
 import { CameraRig } from './camera.js';
@@ -26,7 +26,10 @@ export class Stage {
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.05, 120);
     this.hall = buildHall(scene, q);
     this.rig = new CameraRig(this.camera, canvas);
-    this.overlay = new Overlay(scene);
+    // Alles Bewegliche liegt in "dyn": für Angriffe auf das andere Tor wird die Gruppe um 180° gedreht
+    this.dyn = new THREE.Group(); scene.add(this.dyn); this.mirror = false;
+    this.overlay = new Overlay(this.dyn);
+    this.pool = new Map(); this.decor = [];
     // Ball
     const bt = ballTexture();
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 16), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.55 }));
@@ -36,7 +39,7 @@ export class Stage {
     this.ballBlob = this.blob(0.25); scene.add(this.ballBlob);
     this.people = []; this.tl = null; this.motion = null;
     this.labels = true; this.highlight = null;
-    this.markers = new THREE.Group(); scene.add(this.markers);
+    this.markers = new THREE.Group(); this.dyn.add(this.markers);
     this._v = new THREE.Vector3();
     this.resize();
   }
@@ -46,33 +49,84 @@ export class Stage {
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
 
-  /** Zeitachse + Trikots setzen; Figuren werden wiederverwendet, wenn möglich */
+  /** Zeitachse + Trikots setzen. Figuren werden pro Person wiederverwendet (gleiches Aussehen). */
   setTimeline(tl, kits, opts = {}) {
     this.tl = tl; this.kits = kits;
     this.motion = new Motion(tl);
-    for (const p of this.people) { this.scene.remove(p.human.root); this.scene.remove(p.blob); if (p.roleRing) this.scene.remove(p.roleRing); }
+    this.setMirror(!!opts.mirror);
+    const refKit = this.refKit(kits);
+    const used = new Set();
     this.people = tl.ents.map((e, i) => {
-      const kit = e.team === 'A' ? (e.gk ? kits.attGK : kits.att) : (e.gk ? kits.defGK : kits.def);
-      let seed = (i + 1) * 9301 + (e.team === 'A' ? 17 : 91);
-      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-      const human = new Human({ kit, detail: this.q.detail, lefty: e.lefty, gk: e.gk, height: 0.95 + rand() * 0.1, rand });
-      this.scene.add(human.root);
-      const hex = '#' + kit.shirt.toString(16).padStart(6, '0');
-      const light = ((kit.shirt >> 16 & 255) * 0.3 + (kit.shirt >> 8 & 255) * 0.59 + (kit.shirt & 255) * 0.11) > 150;
-      const lab = labelSprite(e.label, hex, light ? '#111' : '#fff');
-      human.root.add(lab); lab.position.y = 2.0;
-      const blob = this.blob(0.9); this.scene.add(blob);
-      let roleRing = null;
-      if (e.team === 'D' && !e.gk) {
-        roleRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
-        roleRing.rotation.x = -Math.PI / 2; roleRing.renderOrder = 7; roleRing.visible = false; this.scene.add(roleRing);
+      const kit = opts.kitOf?.(e) || (e.ref ? refKit : e.team === 'A' ? (e.gk ? kits.attGK : kits.att) : (e.gk ? kits.defGK : kits.def));
+      const key = (e.pid || (e.ref ? e.id : e.team + ':' + (e.gk ? 'TW' : e.team === 'A' ? e.id : 'D' + (e.slot ?? i)))) + '|' + kit.shirt + '|' + (e.gk ? 1 : 0);
+      used.add(key);
+      let P = this.pool.get(key);
+      if (!P) {
+        let seed = hash(key.split('|')[0]) || 1;
+        const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+        const human = new Human({ kit, detail: this.q.detail, lefty: e.lefty, gk: e.gk, height: e.ref ? 1.0 : 0.95 + rand() * 0.1, rand });
+        this.dyn.add(human.root);
+        const blob = this.blob(0.9); this.dyn.add(blob);
+        const roleRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
+        roleRing.rotation.x = -Math.PI / 2; roleRing.renderOrder = 7; roleRing.visible = false; this.dyn.add(roleRing);
+        P = { human, blob, roleRing, kit, pose: makePose(), label: null, labelText: null };
+        this.pool.set(key, P);
       }
-      return { ent: e, human, pose: makePose(), label: lab, blob, kit, roleRing };
+      P.human.lefty = e.lefty;
+      const text = e.label;
+      if (P.labelText !== text) {
+        if (P.label) { P.human.root.remove(P.label); P.label.material.map.dispose(); }
+        const hex = '#' + kit.shirt.toString(16).padStart(6, '0');
+        const light = ((kit.shirt >> 16 & 255) * 0.3 + (kit.shirt >> 8 & 255) * 0.59 + (kit.shirt & 255) * 0.11) > 150;
+        P.label = labelSprite(text, hex, light ? '#111' : '#fff'); P.label.position.y = 2.0; P.human.root.add(P.label); P.labelText = text;
+      }
+      P.ent = e; P.human.root.visible = true; P.blob.visible = true;
+      P.roleRing.visible = false; P.hasRing = e.team === 'D' && !e.gk;
+      return P;
     });
+    for (const [k, P] of this.pool) if (!used.has(k)) { P.human.root.visible = false; P.blob.visible = false; P.roleRing.visible = false; }
+    // Pool begrenzen (z. B. nach vielen Trikotwechseln)
+    if (this.pool.size > 60) for (const [k, P] of this.pool) if (!used.has(k)) { this.dyn.remove(P.human.root, P.blob, P.roleRing); this.pool.delete(k); }
     this.overlay.build(tl, kits, opts);
     this.setLabels(this.labels);
+    this.buildDecor(kits, opts.benchKits);
   }
-  setLabels(v) { this.labels = v; for (const p of this.people) p.label.visible = v; }
+  setMirror(m) { this.mirror = m; this.dyn.rotation.y = m ? Math.PI : 0; this.dyn.updateMatrixWorld(true); }
+  refKit(kits) { const a = kits.att.h, b = kits.def.h; return (a <= -2 || b <= -2 || a === -1 && b === -1) ? REF_KITS[1] : REF_KITS[0]; }
+  setLabels(v) { this.labels = v; for (const p of this.people) if (p.label) p.label.visible = v && !(p.ent?.ref); }
+  /** kanonisch (x,z) → Welt */
+  W(x, z) { return this.mirror ? [-x, -z] : [x, z]; }
+
+  /** Auswechselbänke mit Spielern und Trainern (Deko) */
+  buildDecor(kits, benchKits) {
+    const bk = benchKits || [kits.att, kits.def];
+    const sig = bk.map(k => k.shirt).join(',') + this.q.detail;
+    if (this.decorSig === sig) return;
+    this.decorSig = sig;
+    for (const d of this.decor) this.scene.remove(d.human.root);
+    this.decor = [];
+    const subs = this.q.detail === 0 ? 2 : 4;
+    bk.forEach((kit, ti) => {
+      const s = ti === 0 ? -1 : 1, bx = s * 7.5;
+      for (let k = 0; k < subs; k++) {
+        let seed = 7919 * (ti * 10 + k + 3); const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+        const human = new Human({ kit, detail: Math.min(this.q.detail, 1), height: 0.95 + rand() * 0.08, rand });
+        human.root.position.set(bx + (k - (subs - 1) / 2) * 1.15, 0, 11.12); human.root.rotation.y = Math.PI;
+        const pose = makePose(); sitPose(pose, k % 3, human.s);
+        human.apply(pose); this.scene.add(human.root);
+        this.decor.push({ human, pose, kind: 'sit', v: k % 3 });
+      }
+      let seed = 4241 * (ti + 5); const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      const coachKit = { shirt: ti === 0 ? 0x2a2e36 : 0x3b4250, shorts: 0x1d2027, trim: kit.shirt, line: kit.line, h: -9 };
+      const human = new Human({ kit: coachKit, detail: Math.min(this.q.detail, 1), height: 1.04, rand, coach: true });
+      human.root.position.set(s * 4.4, 0, 10.75); human.root.rotation.y = Math.PI + s * 0.35;
+      this.scene.add(human.root);
+      this.decor.push({ human, pose: makePose(), kind: 'coach', side: s, seed: ti * 3.7 });
+    });
+  }
+  updateDecor(time) {
+    for (const d of this.decor) if (d.kind === 'coach') { coachPose(d.pose, time + d.seed, d.human.s); d.human.apply(d.pose); }
+  }
 
   /** Szene auf Zeitpunkt t setzen */
   update(t) {
@@ -95,8 +149,9 @@ export class Stage {
       P.human.root.rotation.y = s.yaw;
       P.human.apply(P.pose);
       P.state = Object.assign(P.state || {}, s);
+      const w = this.W(s.x, s.z); P.world = { x: w[0], z: w[1], yaw: s.yaw + (this.mirror ? Math.PI : 0) };
       P.blob.position.set(s.x, 0.006, s.z);
-      if (P.roleRing) {
+      if (P.hasRing) {
         const r = this.showRoles ? tl.roleAt(i, t) : 0;
         const col = ROLE_COLORS[r];
         P.roleRing.visible = !!col; if (col) { P.roleRing.material.color.setHex(col); P.roleRing.position.set(s.x, 0.025, s.z); }
@@ -110,16 +165,17 @@ export class Stage {
       // Übergang vom Flug in die Hand
       const prev = tl.ball[tl.ball.indexOf(seg) - 1];
       const bl = clamp((t - seg.t0) / 0.1, 0, 1);
-      if (prev && prev.type === 'flight' && bl < 1) { b.set(lerp(prev.to[0], b.x, bl), lerp(prev.to[1], b.y, bl), lerp(prev.to[2], b.z, bl)); }
+      if (prev && prev.type === 'flight' && bl < 1) { const pw = this.W(prev.to[0], prev.to[2]); b.set(lerp(pw[0], b.x, bl), lerp(prev.to[1], b.y, bl), lerp(pw[1], b.z, bl)); }
       // Prellen beim schnellen Laufen
       const s = P.state;
-      if (s.spd > 3.4 && P.pose.ballMode === 'one' && t - seg.t0 > 0.5) {
+      if (s.spd > 3.4 && (P.pose.ballMode === 'one' || P.pose.ballOne > 0.9) && t - seg.t0 > 0.5) {
         const ph = ((t - seg.t0) / 0.5) % 1, y = Math.abs(Math.cos(ph * Math.PI));
-        b.y = BALL_R + (b.y - BALL_R) * y; b.x += s.vx * 0.06 * (1 - y); b.z += s.vz * 0.06 * (1 - y);
+        const m = this.mirror ? -1 : 1;
+        b.y = BALL_R + (b.y - BALL_R) * y; b.x += m * s.vx * 0.06 * (1 - y); b.z += m * s.vz * 0.06 * (1 - y);
       }
     } else if (flightSeg) {
       // kurze Überblendung von der Hand in die Flugbahn
-      b.set(ballPos[0], ballPos[1], ballPos[2]);
+      const bw = this.W(ballPos[0], ballPos[2]); b.set(bw[0], ballPos[1], bw[1]);
       const u = (t - flightSeg.t0) / 0.07;
       if (u < 1 && flightSeg.who != null && this.people[flightSeg.who]) {
         const hp = this.ballHeldPos(this.people[flightSeg.who], new THREE.Vector3());
@@ -127,7 +183,7 @@ export class Stage {
       }
     } else if (seg && seg.type === 'dead') {
       const last = tl.ball[tl.ball.indexOf(seg) - 1];
-      if (last?.to) b.set(...last.to);
+      if (last?.to) { const lw = this.W(last.to[0], last.to[2]); b.set(lw[0], last.to[1], lw[1]); }
     }
     this.ball.position.copy(b);
     this.ball.rotation.x = t * 9; this.ball.rotation.z = t * 5;
@@ -138,7 +194,11 @@ export class Stage {
   }
   ballHeldPos(P, out) {
     const pose = P.pose;
-    if (pose.ballMode === 'two' && pose.ballLocal) { out.copy(pose.ballLocal); return P.human.root.localToWorld(out); }
+    if (pose.ballMode === 'two' && pose.ballLocal) {
+      out.copy(pose.ballLocal); P.human.root.localToWorld(out);
+      if (pose.ballOne > 0) { const o = P.human.palmWorld(pose.ballHand, this._v2 || (this._v2 = new THREE.Vector3()), BALL_R); out.lerp(o, pose.ballOne); }
+      return out;
+    }
     const hand = pose.ballMode === 'one' ? pose.ballHand : (P.ent.lefty ? 0 : 1);
     return P.human.palmWorld(hand, out, BALL_R);
   }
@@ -147,12 +207,16 @@ export class Stage {
     const rigCtx = {
       ball: this.ballW || [12, 1, 0],
       gk: this.tl ? this.tl.idx.TWD : 0,
-      getEnt: (i) => { const P = this.people[i]; if (!P || !P.state) return null; const hw = P.human.head.getWorldPosition(this._v); return { x: P.state.x, z: P.state.z, yaw: P.state.yaw + P.pose.head.yaw * 0.6, headY: hw.y }; },
+      getEnt: (i) => { const P = this.people[i]; if (!P || !P.world) return null; const hw = P.human.head.getWorldPosition(this._v); return { x: P.world.x, z: P.world.z, yaw: P.world.yaw + P.pose.head.yaw * 0.6, headY: hw.y }; },
+      attackDir: this.mirror ? -1 : 1,
     };
     this.rig.update(rigCtx, dt, instant);
+    this.hall.ceiling.visible = this.camera.position.y < HALL.H - 0.2;
+    this.updateDecor(this.t || 0);
     // eigenes Schild in Spieler-Sicht ausblenden
     const pov = this.rig.mode === 'eyes' ? this.rig.playerIdx : -1;
     this.people.forEach((P, i) => { P.human.root.visible = i !== pov; });
+    this.dyn.updateMatrixWorld();
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -169,9 +233,9 @@ export class Stage {
     let best = -1, bd = 60;
     const v = new THREE.Vector3();
     this.people.forEach((P, i) => {
-      if (!filter(P.ent, i) || !P.state) return;
+      if (!filter(P.ent, i) || !P.world) return;
       for (const y of [0.4, 1.0, 1.6]) {
-        v.set(P.state.x, y, P.state.z).project(this.camera);
+        v.set(P.world.x, y, P.world.z).project(this.camera);
         if (v.z > 1) continue;
         const sx = (v.x + 1) / 2 * r.width + r.left, sy = (1 - v.y) / 2 * r.height + r.top;
         const d = Math.hypot(sx - cx, sy - cy);
@@ -180,7 +244,7 @@ export class Stage {
     });
     if (best < 0) { // Fallback: Bodenpunkt
       const f = this.pickFloor(cx, cy); if (!f) return -1;
-      let b2 = 1.4; this.people.forEach((P, i) => { if (!filter(P.ent, i) || !P.state) return; const d = Math.hypot(P.state.x - f[0], P.state.z - f[1]); if (d < b2) { b2 = d; best = i; } });
+      let b2 = 1.4; this.people.forEach((P, i) => { if (!filter(P.ent, i) || !P.world) return; const d = Math.hypot(P.world.x - f[0], P.world.z - f[1]); if (d < b2) { b2 = d; best = i; } });
     }
     return best;
   }
@@ -192,3 +256,5 @@ export class Stage {
     m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03, z); m.renderOrder = 8; this.markers.add(m); return m;
   }
 }
+
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h) % 2147483646 + 1; }

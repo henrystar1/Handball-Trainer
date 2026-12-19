@@ -61,6 +61,7 @@ async function go(where) {
   if (where === 'editor-new') { const { openEditor } = await import('./editor.js'); openEditor(null); return; }
   if (where === 'trainer') { await ensureStage(); const { Trainer } = await import('./trainer.js'); startMode(new Trainer(app)); return; }
   if (where === 'decision') { await ensureStage(); const { Decision } = await import('./decision.js'); startMode(new Decision(app)); return; }
+  if (where === 'game') { await ensureStage(); const { Game } = await import('./game.js'); startMode(new Game(app)); return; }
   if (where === 'quiz') { await ensureStage(); const { Quiz } = await import('./quiz.js'); startMode(new Quiz(app)); return; }
   if (where === 'library') renderLibrary();
   show(where);
@@ -94,7 +95,7 @@ export function startMode(m) {
   if (app.mode && app.mode !== m) app.mode.close?.();
   app.mode = m;
   // Standard-Oberfläche
-  $('player-bar').hidden = true; $('trainer-bar').hidden = true; $('question').hidden = true; $('coach').classList.remove('hide');
+  $('player-bar').hidden = true; $('trainer-bar').hidden = true; $('question').hidden = true; $('coach').classList.remove('hide'); $('score').hidden = true;
   $('sys-btn').hidden = false; $('more-btn').hidden = false; $('stage-sub').textContent = '';
   show('stage-ui');
   m.open();
@@ -107,12 +108,13 @@ $('stage-back').onclick = () => back();
 // Umschalter rechts
 function syncToggles() {
   const s = app.settings, st = app.stage; if (!st) return;
-  $('paths-btn').classList.toggle('on', s.paths); st.overlay.setVisible(s.paths);
+  const paths = s.paths && !app.mode?.noPaths;
+  $('paths-btn').classList.toggle('on', paths); st.overlay.setVisible(paths);
   $('labels-btn').classList.toggle('on', s.labels); st.setLabels(s.labels);
   $('roles-btn').classList.toggle('on', s.roles); st.showRoles = s.roles; $('role-legend').hidden = !s.roles;
 }
 app.syncToggles = syncToggles;
-$('paths-btn').onclick = () => { app.settings.paths = !app.settings.paths; store.saveSettings(); syncToggles(); toast(app.settings.paths ? 'Laufwege an' : 'Laufwege aus', 1200); };
+$('paths-btn').onclick = () => { if (app.mode?.noPaths) { app.mode.noPaths = false; app.settings.paths = true; } else app.settings.paths = !app.settings.paths; store.saveSettings(); syncToggles(); toast(app.settings.paths ? 'Laufwege an' : 'Laufwege aus', 1200); };
 $('labels-btn').onclick = () => { app.settings.labels = !app.settings.labels; store.saveSettings(); syncToggles(); };
 $('roles-btn').onclick = () => { app.settings.roles = !app.settings.roles; store.saveSettings(); syncToggles(); toast(app.settings.roles ? 'Aufgaben der Abwehr werden farbig markiert' : 'Markierung aus', 1600); };
 

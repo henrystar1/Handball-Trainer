@@ -165,7 +165,7 @@ select { font: inherit; color: var(--text); background: var(--panel2); border: 1
 #ed-text { flex: 1; min-width: 180px; font: inherit; font-size: 14.5px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
 
 /* Sonstiges */
-#toast { position: fixed; left: 50%; top: calc(80px + var(--safe-t)); transform: translate(-50%, -10px); z-index: 60; padding: 10px 16px; border-radius: 12px; background: rgba(20,25,32,.94); border: 1px solid var(--line); font-size: 14.5px; opacity: 0; transition: .25s; pointer-events: none; max-width: 90vw; text-align: center; }
+#toast { position: fixed; left: 50%; top: calc(124px + var(--safe-t)); transform: translate(-50%, -10px); z-index: 60; padding: 10px 16px; border-radius: 12px; background: rgba(20,25,32,.94); border: 1px solid var(--line); font-size: 14.5px; opacity: 0; transition: .25s; pointer-events: none; max-width: 90vw; text-align: center; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 .loading { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; align-content: center; background: rgba(15,19,24,.9); gap: 14px; color: var(--muted); }
 .loading.on { display: grid; }
@@ -186,3 +186,15 @@ select { font: inherit; color: var(--text); background: var(--panel2); border: 1
   .fab { width: 42px; height: 42px; font-size: 18px; }
   .tool { width: 56px; padding: 4px 2px; } .tool span { font-size: 17px; }
 }
+
+/* Spielstand (Spielmodus) */
+.scorebar { position: absolute; left: 50%; transform: translateX(-50%); top: calc(70px + var(--safe-t)); border-radius: 14px; padding: 6px 12px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; z-index: 2; }
+.scorebar b { font-size: 22px; font-variant-numeric: tabular-nums; min-width: 18px; text-align: center; }
+.scorebar i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.scorebar .sep { color: var(--muted); }
+.scorebar em { font-style: normal; color: var(--accent); font-variant-numeric: tabular-nums; margin-left: 6px; }
+#score:not([hidden]) ~ .coach { top: calc(124px + var(--safe-t)); }
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 30; transition: opacity .18s; }
+#fade.on { opacity: 1; }
+@media (min-width: 760px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 520px) { .scorebar { font-size: 12px; gap: 5px; padding: 5px 9px; } .scorebar b { font-size: 18px; } }

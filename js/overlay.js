@@ -60,7 +60,9 @@ export class Overlay {
         I.push(b0, b0 + 1, b0 + 2);
       }
     };
-    const dur = tl.duration, from = Math.max(0, opts.from || 0);
+    const dur0 = tl.duration, from = Math.max(0, opts.from || 0);
+    // Laufwege nach dem Wurf (Landung, Zurücklaufen) nicht mehr zeichnen
+    const dur = tl.shots.length && !opts.from ? Math.min(dur0, tl.shots[0].t0 + 0.75) : dur0;
     // Laufwege der Angreifer (nur Bewegungsabschnitte)
     const teams = [{ team: 'A', col: colA, w: 0.13 }];
     if (opts.defPaths) teams.push({ team: 'D', col: colD, w: 0.07 });

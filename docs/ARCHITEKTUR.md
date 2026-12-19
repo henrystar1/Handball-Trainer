@@ -15,10 +15,22 @@ Reines Browser-Projekt ohne Build-Schritt (ES-Module, three.js lokal in `vendor/
    - `js/camera.js` enthält die Perspektiven und die freie Kamera.
 4. **Interaktive Modi** (Trainer, Entscheidungen) erweitern die Simulation während der Anzeige Bild für Bild und schicken Kommandos (`pass`, `move`, `shot`).
 
+## Spielmodus (`js/game.js`)
+- Ein Spiel besteht aus **Abschnitten** (Anwurf, Aufbau, Konter, Freiwurf, 7 m). Jeder Abschnitt ist ein automatisch erzeugter Spielzug und wird wie alle Spielzüge mit `compilePlay` simuliert.
+- Jede Simulation ist **kanonisch** (Angriff auf x = +20). Greift die Gastmannschaft an, dreht `Stage` die Gruppe `dyn` um 180° (`setMirror`).
+- Spieler haben eine feste **Personen-ID** (`pid`, z. B. `H3` = Rückraum Mitte Heim, `G7` = Torwart Gast). `Stage` hält einen Figuren-Pool pro Person, damit dieselbe Figur in Angriff und Abwehr auftritt.
+- Der Endzustand eines Abschnitts (Position, Tempo, Blick, Schrittphase je Person) ist der Start des nächsten (`setup.init`).
+- Ergebnis → nächster Abschnitt: Tor → Anwurf Gegner; gehalten → Aufbau oder Konter Gegner; Block → Ballbesitz offen; Foul → Freiwurf; Foul bei klarer Chance → 7 m.
+
+## Schiedsrichter, Bank, Trainer
+- Schiedsrichter `SR1` (Feld) und `SR2` (Tor) sind Teil jeder Simulation (`team: 'R'`) und folgen dem Ball. Pfiffe sind Aktionen (`whistle`).
+- Bankspieler und Trainer sind Deko in `Stage.buildDecor` (Posen aus `motion.js`: `sitPose`, `coachPose`).
+
 ## Module
 | Datei | Aufgabe |
 |---|---|
 | `app.js` | Navigation, Viewer, Dialoge, Einstellungen, geteilte Links |
+| `game.js` | Ganzes Spiel (Abschnitte, Spielstand, Uhr) |
 | `trainer.js` | Abwehr-Trainer |
 | `decision.js` | Entscheidungstraining, Bewertung der Optionen |
 | `quiz.js` | Quizfragen (aus Spielzügen erzeugt + Wissensfragen) |

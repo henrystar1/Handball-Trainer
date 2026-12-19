@@ -47,6 +47,10 @@ export const KIT_COLORS = [
   { name: 'Lila', shirt: 0x6a2fb0, shorts: 0x221338, trim: 0xffffff, line: '#a66bff', h: 270 },
   { name: 'Türkis', shirt: 0x0f9aa6, shorts: 0x0c2a33, trim: 0xffffff, line: '#3fe0ec', h: 185 },
 ];
+export const REF_KITS = [
+  { name: 'Schiri', shirt: 0x2b2f36, shorts: 0x15171b, trim: 0xf5d90a, line: '#d8dde6', h: -5 },
+  { name: 'Schiri', shirt: 0x14b8a6, shorts: 0x15171b, trim: 0x15171b, line: '#5eead4', h: 172 },
+];
 export const GK_COLORS = [
   { name: 'Neongrün', shirt: 0x9be22b, shorts: 0x1b1b1b, trim: 0x1b1b1b, line: '#b6ff4a', h: 85 },
   { name: 'Pink', shirt: 0xe23b9a, shorts: 0x1b1b1b, trim: 0xffffff, line: '#ff6ac0', h: 320 },

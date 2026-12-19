@@ -36,13 +36,13 @@ export const PLAYS = [
   },
   {
     id: 'sperre', name: 'Sperre und Absetzen', cat: 'ausloese', sys: '6:0', level: 2,
-    desc: 'Der Kreisläufer sperrt den Halbverteidiger, Rückraum links zieht an der Sperre vorbei. Der Kreis setzt sich ab und wird angespielt.',
+    desc: 'Der Kreisläufer sperrt den Halbverteidiger von innen. RL zieht an der Sperre vorbei, der Innenverteidiger muss heraus – der Kreis rollt in genau diese Lücke ab und wird angespielt.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.1, text: 'Pass auf RL, der Kreisläufer läuft zur Sperre gegen den Halbverteidiger.', pass: { to: 'RL', at: 0 }, screens: [{ by: 'KM', on: [13.9, -4.2], side: 1 }] },
-      { dur: 1.0, text: 'RL zieht innen an der Sperre vorbei – der Mittelblocker muss heraustreten.', moves: { RL: [[11.6, -3.4], [12.5, -2.0]] } },
-      { dur: 1.0, text: 'Kreisläufer setzt sich ab (rollt in die freie Lücke) und wird angespielt.', moves: { KM: [[14.0, -1.6], [14.1, -0.6]] }, pass: { to: 'KM', at: 0.45 } },
-      { dur: 0.7, text: 'Abschluss vom Kreis.', shot: { at: 0.15 } },
+      { dur: 1.1, text: 'Pass auf RL. Der Kreisläufer läuft zum Halbverteidiger und stellt die Sperre auf dessen Innenseite.', pass: { to: 'RL', at: 0 }, screens: [{ by: 'KM', on: [13.9, -4.3], side: 1 }] },
+      { dur: 1.0, text: 'RL zieht innen eng an der Sperre vorbei. Der Halbverteidiger hängt fest, der Innenverteidiger muss heraustreten.', moves: { RL: [[11.6, -3.5], [12.4, -2.4]] } },
+      { dur: 0.9, text: 'Absetzen: Der Kreisläufer dreht sich ab und rollt direkt hinter dem heraustretenden Innenverteidiger in die Lücke.', moves: { KM: [[14.15, -3.0]] }, pass: { to: 'KM', at: 0.5, bounce: true } },
+      { dur: 0.8, text: 'Abschluss vom Kreis – Sprung in den Torraum.', shot: { at: 0.1 } },
     ],
   },
   {
@@ -69,12 +69,12 @@ export const PLAYS = [
   },
   {
     id: 'kempa', name: 'Kempa-Trick', cat: 'ausloese', sys: '6:0', level: 3,
-    desc: 'Rechtsaußen läuft ein und springt in den Torraum. RR lupft den Ball, RA fängt in der Luft und wirft vor der Landung.',
+    desc: 'Der Rechtsaußen bleibt auf seiner Position und springt von außen in den Torraum. RR lupft den Ball in den Sprung, RA fängt in der Luft und wirft vor der Landung.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.0, text: 'Pass auf RR, RR stößt Richtung 9 m.', pass: { to: 'RR', at: 0 }, moves: { RR: [[11.8, 4.2]] } },
-      { dur: 1.1, text: 'Rechtsaußen läuft in einem Bogen zur Torraumlinie.', moves: { RA: [[17.0, 6.8], [15.0, 3.3]] } },
-      { dur: 1.0, text: 'RA springt ab, RR lupft den Ball genau in den Sprung – Fangen und Werfen in der Luft.', pass: { to: 'RA', at: 0, lob: true }, kempa: { by: 'RA', at: 0.3 } },
+      { dur: 1.0, text: 'Pass auf RR, RR stößt Richtung 9 m und zieht den Halbverteidiger.', pass: { to: 'RR', at: 0 }, moves: { RR: [[11.9, 4.4]] } },
+      { dur: 0.9, text: 'Der Rechtsaußen nimmt auf seiner Position Anlauf – er bleibt außen.', moves: { RA: [[18.0, 8.0], [17.0, 7.3]] } },
+      { dur: 1.0, text: 'RA springt von außen in den Torraum, RR lupft den Ball genau in den Sprung – Fangen und Werfen in der Luft.', pass: { to: 'RA', at: 0, lob: true }, kempa: { by: 'RA', at: 0.32 }, moves: { RA: { path: [[16.6, 6.9]], dur: 0.32 } } },
     ],
   },
   {
@@ -133,7 +133,7 @@ export const PLAYS = [
     id: 'siebenmeter', name: '7-m-Strafwurf', cat: 'sonder', sys: '6:0', fixedSys: true, level: 1,
     desc: 'Strafwurf von der 7-m-Linie. Die anderen Spieler stehen außerhalb der 9-m-Linie.',
     setup: { att: { LA: [10.6, -6.4], RL: [10.4, -3.4], RM: [13.0, 0.25], RR: [10.4, 3.4], RA: [10.6, 6.4], KM: [10.6, 1.2] }, ball: 'RM',
-      defPos: [[10.7, -5.2], [10.6, -2.4], [10.5, -0.9], [10.5, 2.4], [10.7, 5.2], [10.8, 4.0]] },
+      defPos: [[10.7, -5.2], [10.6, -2.4], [10.5, -0.9], [10.5, 2.4], [10.7, 5.2], [10.8, 4.0]], freezeDef: true },
     steps: [
       { dur: 1.6, text: 'Werfer steht an der 7-m-Linie, der Torwart darf bis zur 4-m-Linie heraus.' },
       { dur: 0.8, text: 'Standwurf – der Torwart wird ausgeguckt.', shot: { at: 0.05, type: '7m' } },
@@ -149,8 +149,9 @@ export const PLAYS = [
     },
     steps: [
       { dur: 1.0, text: 'Ballgewinn – der Torwart sucht sofort den Außen. RA sprintet los.', moves: { RA: [[-8, 8.4], [-2, 8.6]], LA: [[-6, -8.2]], RM: [[-9, -0.8]], RL: [[-10, -3.6]], RR: [[-10, 2.0]], KM: [[-11, 3.6]] } },
-      { dur: 2.4, text: 'Langer Pass in den Lauf, RA prellt Richtung Tor.', pass: { to: 'RA', at: 0, lob: true }, moves: { RA: [[8, 7.0], [14.2, 3.6]], LA: [[8, -7.2]], RM: [[4, -0.5]], RL: [[2, -3.6]], RR: [[2, 3.0]], KM: [[0, 2.2]] } },
-      { dur: 0.7, text: 'Allein vor dem Torwart: Abschluss.', shot: { at: 0.05 } },
+      { dur: 2.2, text: 'Langer Pass in den Lauf, RA prellt mit Tempo Richtung Tor.', pass: { to: 'RA', at: 0, lob: true }, moves: { RA: [[8, 7.2], [12.6, 5.6]], LA: [[8, -7.2]], RM: [[4, -0.5]], RL: [[2, -3.6]], RR: [[2, 3.0]], KM: [[0, 2.2]] } },
+      { dur: 0.75, text: 'Antäuschen: RA deutet den Wurf an – der Torwart reagiert und geht in die kurze Ecke.', feint: { at: 0.05, side: 1 }, moves: { RA: [[14.6, 4.6]] } },
+      { dur: 0.8, text: 'Flieger: RA springt weit in den Torraum und wirft in die freie Ecke.', moves: { RA: { path: [[15.5, 4.1]], dur: 0.3 } }, shot: { at: 0.12, type: 'flieger' } },
     ],
   },
   {

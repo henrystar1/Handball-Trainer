@@ -77,9 +77,15 @@ export class Motion {
     const ts = throwSide === 0 ? 1 : -1; // Vorzeichen der Wurfseite in lokal X
 
     // ---------------- Aktionen ermitteln
-    let shot = null, pass = null, catchA = null, save = null;
+    let shot = null, pass = null, catchA = null, save = null, block = null, feint = null, foul = null, fouled = null, whistle = null;
     for (const a of tl.actions[i]) {
       if (a.t0 > t + 0.5) continue;
+      if (a.type === 'block' && t >= a.t0 - 0.15 && t <= a.t1 + 0.3) block = a;
+      else if (a.type === 'feint' && t >= a.t0 && t <= a.t1 + 0.15) feint = a;
+      else if (a.type === 'foul' && t >= a.t0 - 0.1 && t <= a.t1) foul = a;
+      else if (a.type === 'fouled' && t >= a.t0 && t <= a.t1) fouled = a;
+      else if (a.type === 'whistle' && t >= a.t0 - 0.1 && t <= a.t1) whistle = a;
+      else
       if (a.type === 'shot' && t >= a.t0 - 0.25 && t <= a.land + 0.6) shot = a;
       else if (a.type === 'pass' && t >= a.t0 && t <= a.release + 0.35) pass = a;
       else if (a.type === 'catch' && t >= a.t1 - 0.45 && t <= a.t1 + 0.25) catchA = a;
@@ -91,9 +97,10 @@ export class Motion {
     const gaitAmt = moving;
     const bob = (0.012 + 0.03 * run) * Math.cos(phase * TAU * 2) * gaitAmt;
     let airY = 0, airW = 0;
+    if (block && !block.low) { const u = (t - block.t0) / (block.t1 - block.t0); if (u > 0 && u < 1) { airY = 4 * 0.32 * u * (1 - u); airW = clamp(Math.min(u * 6, (1 - u) * 6), 0, 1); } }
     if (shot && shot.jump) {
       const T = shot.land - shot.t0, u = (t - shot.t0) / T;
-      const H = shot.variant === 'fallwurf' ? 0.32 : shot.variant === 'heber' ? 0.4 : 0.46;
+      const H = shot.variant === 'fallwurf' ? 0.34 : shot.variant === 'heber' ? 0.4 : shot.variant === 'flieger' ? 0.55 : shot.into ? 0.44 : 0.48;
       if (u > 0 && u < 1) { airY = 4 * H * u * (1 - u); airW = clamp(Math.min(u * 6, (1 - u) * 6), 0, 1); }
     }
     const crouchPre = shot && shot.jump ? bell(t, shot.t0 - 0.18, shot.t0 + 0.04) * 0.1 + bell(t, shot.land - 0.03, shot.land + 0.3) * 0.16 : 0;
@@ -174,20 +181,17 @@ export class Motion {
 
     // ---------------- Ball halten
     const holding = ctx.holder === i;
-    pose.ballLocal = null; pose.ballMode = null;
+    pose.ballLocal = null; pose.ballMode = null; pose.ballOne = 0;
     if (holding && !shot && !pass) {
-      const oneHand = s.spd > 2.6;
-      if (oneHand) {
-        // Ball in der Wurfhand seitlich vor dem Körper, andere Hand schwingt
-        const hp = H[throwSide];
-        hp.pos.copy(S[throwSide]).add(V(ts * 0.14, -0.2, 0.25));
-        hp.pole.set(ts, -0.6, -0.4).normalize(); hp.palm = ts * 1.4; hp.bend = 0.2;
-        pose.ballMode = 'one'; pose.ballHand = throwSide;
-      } else {
-        const B = V(0, shY - 0.15, shZ + 0.34);
-        for (let a = 0; a < 2; a++) { const side = a === 0 ? 1 : -1; H[a].pos.set(B.x + side * 0.115, B.y - 0.02, B.z - 0.02); H[a].pole.set(side, -0.7, -0.4).normalize(); H[a].palm = side * 1.4; H[a].bend = 0.1; }
-        pose.ballLocal = B; pose.ballMode = 'two';
+      const oneW = ramp(s.spd, 2.1, 3.1);
+      const B = V(0, shY - 0.15, shZ + 0.34);
+      for (let a = 0; a < 2; a++) {
+        const side = a === 0 ? 1 : -1;
+        const two = V(B.x + side * 0.115, B.y - 0.02, B.z - 0.02);
+        if (a === throwSide) { const one = V(ts * 0.14, -0.2, 0.25).add(S[throwSide]); H[a].pos.lerpVectors(two, one, oneW); H[a].palm = lerp(side * 1.4, ts * 1.4, oneW); H[a].bend = lerp(0.1, 0.2, oneW); H[a].pole.set(side, -0.7, -0.4).normalize(); }
+        else { H[a].pos.lerpVectors(two, H[a].pos, oneW); if (oneW < 0.5) { H[a].pole.set(side, -0.7, -0.4).normalize(); H[a].palm = side * 1.4; } }
       }
+      pose.ballLocal = B; pose.ballMode = 'two'; pose.ballOne = oneW; pose.ballHand = throwSide;
     }
 
     // ---------------- Fangen
@@ -214,7 +218,7 @@ export class Motion {
       const p = V();
       if (u0 < 1) { const holdP = V(ts * 0.12, -0.15, 0.3); lerpV(p, holdP, cock, smooth(u0 * 1.25)); if (u0 > 0.8) lerpV(p, cock, rel, (u0 - 0.8) / 0.2 * 0.5); }
       else lerpV(p, lerpV(V(), cock, rel, 0.5), u1 < 0.35 ? rel : fol, u1 < 0.35 ? u1 / 0.35 : (u1 - 0.35) / 0.65);
-      const w = 1 - ramp(u1, 0.6, 1);
+      const w = (1 - ramp(u1, 0.6, 1)) * ramp(t, pass.t0, pass.t0 + 0.1);
       lerpV(hp.pos, hp.pos, p.add(S[throwSide]), w);
       hp.pole.set(ts * 1, -0.5, -0.6).normalize(); hp.palm = ts * 0.3; hp.bend = u0 < 1 ? -0.4 : 0.5;
       const op = V(-ts * 0.08, -0.1, 0.32).add(S[1 - throwSide]);
@@ -240,6 +244,8 @@ export class Motion {
       if (v === 'dreher') { cock = V(ts * 0.5, -0.05, -0.15); rel = V(ts * 0.25, 0.1, 0.45); fol = V(-ts * 0.25, -0.15, 0.3); twistA = 0.9; twistB = -0.9; }
       else if (v === 'heber') { cock = V(ts * 0.2, 0.3, -0.1); rel = V(ts * 0.08, 0.32, 0.4); fol = V(ts * 0.02, 0.25, 0.45); twistA = 0.35; twistB = -0.1; }
       else if (v === 'aufsetzer') { cock = V(ts * 0.3, 0.25, -0.32); rel = V(ts * 0.12, 0.05, 0.45); fol = V(-ts * 0.1, -0.35, 0.3); }
+      else if (v === 'unterarm') { cock = V(ts * 0.55, -0.32, -0.3); rel = V(ts * 0.38, -0.38, 0.4); fol = V(-ts * 0.15, -0.3, 0.38); twistA = 0.95; twistB = -0.7; }
+      else if (v === 'flieger') { cock = V(ts * 0.3, 0.38, -0.3); rel = V(ts * 0.12, 0.3, 0.48); fol = V(-ts * 0.15, -0.15, 0.35); twistA = 0.8; twistB = -0.6; }
       else { cock = V(ts * 0.24, 0.36, -0.34); rel = V(ts * 0.1, 0.3, 0.45); fol = V(-ts * 0.12, -0.25, 0.35); }
       const p = V();
       if (t < tR) lerpV(p, V(ts * 0.12, -0.12, 0.3), cock, smooth(u0 * 1.15));
@@ -256,6 +262,8 @@ export class Motion {
       C.roll += -ts * 0.12 * after * (t < tR ? smooth(u0) : 1 - u1);
       if (v === 'fallwurf') { const fw = ramp(t, tR - 0.1, shot.land) * (1 - ramp(t, shot.land, shot.land + 0.45)); P.pitch += 0.4 * fw; C.pitch += 0.2 * fw; }
       if (v === 'dreher') { P.yaw += ts * 0.5 * bell(t, shot.t0, shot.land); }
+      if (v === 'flieger') { const fw = bell(t, shot.t0, shot.land + 0.1); P.roll += -ts * 0.35 * fw; C.roll += -ts * 0.25 * fw; P.pitch += 0.15 * fw; }
+      if (v === 'unterarm') { const uw = bell(t, shot.t0 - 0.25, shot.land + 0.2); C.roll += ts * 0.35 * uw; P.roll += ts * 0.12 * uw; P.y -= 0.08 * uw; C.pitch += 0.12 * uw; }
       // Beine im Sprung: Absprungbein (gegenüber der Wurfhand) gestreckt nach hinten, Schwungbein Knie hoch
       if (airW > 0) {
         const take = 1 - throwSide, swing = throwSide;
@@ -263,6 +271,7 @@ export class Motion {
         const tl0 = V((take === 0 ? 1 : -1) * 0.1, pelY - 0.86 * h, -0.22);
         const sl0 = V((swing === 0 ? 1 : -1) * 0.13, pelY - 0.52 * h, 0.22);
         if (v === 'fallwurf') { tl0.z = -0.45; tl0.y = pelY - 0.75; sl0.z = -0.3; sl0.y = pelY - 0.75; }
+        if (v === 'flieger') { tl0.set((take === 0 ? 1 : -1) * 0.28, pelY - 0.8 * h, -0.32); sl0.set((swing === 0 ? 1 : -1) * 0.35, pelY - 0.42 * h, 0.3); }
         lerpV(ft.pos, ft.pos, tl0, airW); lerpV(fs.pos, fs.pos, sl0, airW);
         ft.pitch = lerp(ft.pitch, -0.8, airW); fs.pitch = lerp(fs.pitch, 0.2, airW);
         ft.yaw *= 1 - airW; fs.yaw *= 1 - airW;
@@ -308,6 +317,45 @@ export class Motion {
       P.y -= 0.05 * w;
     }
 
+    // ---------------- Block: beide Arme hoch (Rückraumwurf) bzw. tief (Unterarmwurf)
+    if (block) {
+      const w = env(t, block.t0 - 0.15, block.t0 + 0.05, block.t1, block.t1 + 0.3);
+      for (let a = 0; a < 2; a++) { const side = a === 0 ? 1 : -1; const tgt = block.low ? V(side * 0.35, shY - 0.55, shZ + 0.35) : V(side * 0.16, shY + 0.6, shZ + 0.18); H[a].pos.lerp(tgt, w); H[a].pole.set(side, -0.3, -0.6).normalize(); H[a].palm = 0; H[a].bend = -0.2; }
+      if (airW > 0) { for (let f = 0; f < 2; f++) { const side = f === 0 ? 1 : -1; pose.feet[f].pos.lerp(V(side * 0.14, pelY - 0.88 * h, 0.02), airW); pose.feet[f].pitch = lerp(pose.feet[f].pitch, -0.5, airW); } }
+      P.pitch -= 0.1 * w; C.pitch -= 0.08 * w;
+    }
+    // ---------------- Antäuschen: Ausholen wie zum Wurf, dann Ball zurücknehmen
+    if (feint) {
+      const u = (t - feint.t0) / (feint.t1 - feint.t0);
+      const w = bell(t, feint.t0 - 0.02, feint.t1 + 0.12);
+      const hp = H[throwSide];
+      const cock = V(ts * 0.24, 0.34, -0.3).add(S[throwSide]), half = V(ts * 0.12, 0.3, 0.22).add(S[throwSide]);
+      const p = u < 0.55 ? cock : V().lerpVectors(cock, half, Math.sin(Math.min(1, (u - 0.55) / 0.45) * Math.PI));
+      hp.pos.lerp(p, w); hp.pole.set(ts, -0.35, -0.7).normalize(); hp.palm = ts * 0.3;
+      C.yaw += ts * 0.55 * w; P.roll += feint.side * 0.12 * w; P.x += feint.side * 0.08 * w;
+      pose.ballMode = 'one'; pose.ballHand = throwSide;
+    }
+    // ---------------- Foul: Abwehrspieler klammert, Angreifer wird gebremst
+    if (foul) {
+      const w = env(t, foul.t0 - 0.1, foul.t0 + 0.12, foul.t1 - 0.3, foul.t1);
+      const o = this.tl.sample(foul.on, t, {});
+      toLocal(s, o.x, o.z, tmp);
+      for (let a = 0; a < 2; a++) { const side = a === 0 ? 1 : -1; const tgt = V(tmp[0] * 0.9 + side * 0.2, shY - 0.15, Math.max(0.25, tmp[1] - 0.2)); H[a].pos.lerp(tgt, w); H[a].pole.set(side, -0.6, -0.4).normalize(); }
+      P.pitch += 0.25 * w; C.pitch += 0.15 * w;
+    }
+    if (fouled) {
+      const w = env(t, fouled.t0, fouled.t0 + 0.15, fouled.t1 - 0.3, fouled.t1);
+      P.pitch -= 0.2 * w; C.pitch -= 0.25 * w; C.roll += 0.15 * w;
+      for (let a = 0; a < 2; a++) { const side = a === 0 ? 1 : -1; H[a].pos.lerp(V(side * 0.55, shY + 0.05, shZ + 0.1), w * 0.8); }
+    }
+    // ---------------- Schiedsrichter: Pfiff, Arm hoch
+    if (whistle) {
+      const w = env(t, whistle.t0 - 0.1, whistle.t0 + 0.12, whistle.t1 - 0.3, whistle.t1);
+      H[1].pos.lerp(V(-0.05, shY + 0.2, shZ + 0.12), w); H[1].pole.set(-1, -0.6, 0).normalize();
+      const up = whistle.kind === 'goal' ? V(0.2, shY + 0.55, shZ + 0.35) : V(0.25, shY + 0.62, shZ + 0.05);
+      H[0].pos.lerp(up, w); H[0].pole.set(1, -0.2, -0.5).normalize();
+    }
+
     // ---------------- Kopf: Blick zum Ball
     toLocal(s, s.lookX, s.lookZ, tmp);
     let hy = Math.atan2(tmp[0], tmp[1]) - P.yaw - C.yaw;
@@ -315,4 +363,49 @@ export class Motion {
     pose.head.pitch = clamp(0.12 + stance * 0.1 - P.pitch * 0.6 - C.pitch * 0.5, -0.4, 0.5);
     return s;
   }
+}
+
+// ----------------------------------------------------------------------------- Deko-Posen (Bank, Trainer)
+/** Sitzende Haltung auf der Bank (variant 0 aufrecht, 1 nach vorn gebeugt, 2 zurückgelehnt) */
+export function sitPose(p, variant = 0, h = 1) {
+  const P = p.pelvis, C = p.chest;
+  P.x = 0; P.z = 0; P.y = 0.5; P.yaw = 0; P.roll = 0;
+  P.pitch = variant === 1 ? 0.38 : variant === 2 ? -0.12 : 0.06;
+  C.pitch = variant === 1 ? 0.2 : 0.02; C.yaw = 0; C.roll = 0;
+  p.head.yaw = (variant - 1) * 0.25; p.head.pitch = variant === 1 ? -0.25 : 0.05;
+  const fz = variant === 1 ? 0.36 : variant === 2 ? 0.5 : 0.42;
+  for (let f = 0; f < 2; f++) { const side = f === 0 ? 1 : -1; p.feet[f].pos.set(side * 0.14, BODY.ankleH * h, fz + (variant === 2 ? side * 0.06 : 0)); p.feet[f].yaw = side * 0.12; p.feet[f].pitch = 0; p.feet[f].roll = 0; }
+  for (let a = 0; a < 2; a++) {
+    const side = a === 0 ? 1 : -1, H = p.hands[a];
+    if (variant === 1) H.pos.set(side * 0.05, 0.66, 0.44);
+    else if (variant === 2) H.pos.set(side * 0.3, 0.5, -0.06);
+    else H.pos.set(side * 0.17, 0.6, 0.3);
+    H.pole.set(side, -0.3, -1).normalize(); H.palm = side * 1.2; H.bend = 0;
+  }
+  return p;
+}
+
+/** Stehender Trainer mit wechselnden Gesten (Arme verschränkt, zeigen, Hände in die Hüfte, klatschen) */
+export function coachPose(p, t, h = 1) {
+  const P = p.pelvis, C = p.chest;
+  const cyc = t % 12;
+  P.x = 0.03 * Math.sin(t * 0.7); P.z = 0; P.y = STAND_Y * h - 0.015 + 0.005 * Math.sin(t * 1.9); P.yaw = 0.06 * Math.sin(t * 0.5); P.roll = 0.02 * Math.sin(t * 0.7); P.pitch = 0.03;
+  C.pitch = 0.02; C.yaw = 0.15 * Math.sin(t * 0.33); C.roll = 0;
+  p.head.yaw = 0.5 * Math.sin(t * 0.4); p.head.pitch = 0.08;
+  for (let f = 0; f < 2; f++) { const side = f === 0 ? 1 : -1; p.feet[f].pos.set(side * 0.15, BODY.ankleH * h, side * 0.05); p.feet[f].yaw = side * 0.15; p.feet[f].pitch = 0; p.feet[f].roll = 0; }
+  const sh = 1.41 * h;
+  const w1 = env(cyc, 0, 0.6, 3.6, 4.2), w2 = env(cyc, 4.0, 4.4, 5.6, 6.1), w3 = env(cyc, 6.0, 6.5, 8.8, 9.3), w4 = env(cyc, 9.2, 9.5, 10.6, 11.0);
+  for (let a = 0; a < 2; a++) {
+    const side = a === 0 ? 1 : -1, H = p.hands[a];
+    const rest = V(side * 0.24, sh - 0.6, 0.04);
+    const crossed = V(-side * 0.11, sh - 0.25, 0.2);
+    const point = a === 0 ? V(0.4, sh + 0.05, 0.5) : rest.clone();
+    const hips = V(side * 0.24, sh - 0.43, -0.02);
+    const clap = V(side * (0.03 + 0.06 * Math.abs(Math.sin(t * 9))), sh - 0.2, 0.32);
+    const pos = rest.clone();
+    pos.lerp(crossed, w1); pos.lerp(point, w2); pos.lerp(hips, w3); pos.lerp(clap, w4);
+    H.pos.copy(pos);
+    H.pole.set(side, -0.4, w3 > 0.5 ? 0.6 : -0.8).normalize(); H.palm = null; H.bend = 0;
+  }
+  return p;
 }

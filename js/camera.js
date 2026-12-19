@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from './config.js';
 
 export const VIEWS = [
+  { id: 'tv', name: 'TV-Kamera (folgt dem Ball)', icon: '📺' },
   { id: 'top', name: 'Von oben', icon: '⬇' },
   { id: 'tribune', name: 'Tribüne', icon: '🏟' },
   { id: 'coach', name: 'Trainerbank', icon: '🧑‍🏫' },
@@ -42,7 +43,13 @@ export class CameraRig {
     const portrait = this.cam.aspect < 1;
     const ball = ctx.ball;
     let k = instant || this.snap ? 1 : 1 - Math.exp(-dt * 5.5);
+    const D = ctx.attackDir || 1;
     switch (this.mode) {
+      case 'tv': {
+        p.set(clamp(ball[0] * 0.72, -12, 12), 7.2, 11.6); t.set(clamp(ball[0] * 0.92, -15.5, 15.5), 0.3, -0.8);
+        if (!instant && !this.snap) k = 1 - Math.exp(-dt * 2.2);
+        break;
+      }
       case 'top': p.set(11.5, portrait ? 34 : 26, 0.001); t.set(11.5, 0, 0); break;
       case 'tribune': p.set(7.5, 8.2, 11.4); t.set(13.5, 0, -1.0); if (portrait) { p.set(3, 10, 11.6); } break;
       case 'coach': p.set(4.5, 1.65, 11.0); t.set(14.5, 0.9, -1.0); break;
@@ -66,8 +73,8 @@ export class CameraRig {
         if (!e) { p.copy(this.pos); t.copy(this.tgt); break; }
         // Schulterblick: hinter und über dem Spieler, Blick Richtung Tor bzw. Ball
         let fx, fz;
-        if (this.mode === 'gk') { fx = -1; fz = 0; }
-        else { const gx = 20 - e.x, gz = -e.z * 0.5, gl = Math.hypot(gx, gz) || 1; const bx = ball[0] - e.x, bz = ball[2] - e.z, bl = Math.hypot(bx, bz) || 1; fx = gx / gl * 0.6 + bx / bl * 0.4; fz = gz / gl * 0.6 + bz / bl * 0.4; const L = Math.hypot(fx, fz) || 1; fx /= L; fz /= L; }
+        if (this.mode === 'gk') { fx = -D; fz = 0; }
+        else { const gx = 20 * D - e.x, gz = -e.z * 0.5, gl = Math.hypot(gx, gz) || 1; const bx = ball[0] - e.x, bz = ball[2] - e.z, bl = Math.hypot(bx, bz) || 1; fx = gx / gl * 0.6 + bx / bl * 0.4; fz = gz / gl * 0.6 + bz / bl * 0.4; const L = Math.hypot(fx, fz) || 1; fx /= L; fz /= L; }
         const back = this.mode === 'gk' ? 1.1 : 2.3, up = this.mode === 'gk' ? 0.35 : 0.75;
         p.set(e.x - fx * back, e.headY + up, e.z - fz * back);
         t.set(e.x + fx * 7, this.mode === 'gk' ? 0.9 : 0.6, e.z + fz * 7);
@@ -75,7 +82,7 @@ export class CameraRig {
         break;
       }
       case 'ball': {
-        const gx = 20;
+        const gx = 20 * D;
         const dx = gx - ball[0], dz = -ball[2], L = Math.hypot(dx, dz) || 1;
         p.set(ball[0] - dx / L * 6.5, 3.4, ball[2] - dz / L * 6.5 + 1.5);
         t.set(lerp(ball[0], gx, 0.25), 0.8, ball[2] * 0.7);
@@ -88,12 +95,13 @@ export class CameraRig {
         t.copy(o.target); k = 1; break;
       }
     }
+    if (D < 0 && ['top', 'tribune', 'coach', 'attack', 'behind'].includes(this.mode)) { p.x = -p.x; t.x = -t.x; }
     p.x = clamp(p.x, -21.8, 21.8); p.z = clamp(p.z, -11.8, 11.8); p.y = clamp(p.y, 0.3, 40);
     this.pos.lerp(p, k); this.tgt.lerp(t, k);
     this.cam.position.copy(this.pos); this.cam.up.set(0, 1, 0);
-    if (this.mode === 'top') this.cam.up.set(portrait ? -1 : 0, 0, portrait ? 0 : -1);
+    if (this.mode === 'top') this.cam.up.set(portrait ? -D : 0, 0, portrait ? 0 : -1);
     this.cam.lookAt(this.tgt);
-    const wantFov = this.mode === 'eyes' ? 78 : this.mode === 'player' || this.mode === 'gk' ? 62 : this.mode === 'top' ? 42 : 55;
+    const wantFov = this.mode === 'eyes' ? 78 : this.mode === 'player' || this.mode === 'gk' ? 62 : this.mode === 'top' ? 42 : this.mode === 'tv' ? 50 : 55;
     if (Math.abs(this.cam.fov - wantFov) > 0.1) { this.cam.fov = lerp(this.cam.fov, wantFov, k); this.cam.updateProjectionMatrix(); }
     this.snap = false;
   }
