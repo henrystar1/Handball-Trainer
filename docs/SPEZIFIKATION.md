@@ -96,6 +96,10 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Editor: Laufwege frei zeichnen (Kurven), nicht nur gerade Linien.
 - Bewegungen und Abwehrverhalten weiter verbessern, Design überarbeiten, Fehlersuche.
 
+## Absprachen 8. Runde
+- Rückennummern sind jetzt gewünscht (ändert Runde 1 „Nummern brauchen wir nicht“); Positionsschilder über den Spielern bleiben.
+- Halle verschönern: Kabineneingänge und weitere Details.
+
 ## Offene Punkte / Ideen
 - Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen

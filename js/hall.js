@@ -112,6 +112,7 @@ export function buildHall(scene, q) {
   if (q.lights) { const fill = new THREE.PointLight(0xfff0dd, 60, 40, 1.4); fill.position.set(0, H - 1.2, 0); scene.add(fill); }
   const crowd = buildStand(hall, q, hz);
   const banners = buildBanners(hall, hx, hz);
+  buildExtras(hall, hx, hz, q);
   return { group: hall, floor, goals, sun, ceiling, scoreboard, crowd, banners };
 }
 
@@ -156,6 +157,78 @@ function makeGoal(side, q) {
 }
 
 /** Wandbanner mit Vereinsnamen (und ggf. selbst geladenem Logo) */
+/** Schild als Textur (Kabinen, Notausgang, Hallenname) */
+function signTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+/** Hallen-Details: Kabinengänge mit Schildern, Notausgänge, Uhr, Hallenname, Ballwagen, Trinkflaschen, Feuerlöscher */
+function buildExtras(hall, hx, hz, q) {
+  const add = (geo, mat, x, y, z, parent = hall) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.receiveShadow = true; parent.add(m); return m; };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const zIn = hz - 0.02; // Innenseite Südwand
+  const frameMat = M({ color: 0x9aa3ad, roughness: 0.35, metalness: 0.6 });
+  const handle = M({ color: 0xcfd5db, roughness: 0.25, metalness: 0.9 });
+  // ---- Kabinengänge (Südwand, in den Ecken): Rahmen, offener Gang mit Licht, Tür halb offen, Schild
+  [[-17.6, 'KABINE HEIM', '#ff4d58'], [17.6, 'KABINE GAST', '#4d8bff'], [-12.4, 'KABINEN 3 – 4', '#9aa6b5'], [12.4, 'SCHIEDSRICHTER', '#ffb020']].forEach(([x, label, col], k) => {
+    const g = new THREE.Group(); g.position.set(x, 0, zIn); g.rotation.y = Math.PI; hall.add(g);
+    const W = k < 2 ? 1.9 : 1.05, H = 2.3;
+    // Gang: dunkle Nische mit hellem Ende (wirkt wie ein Flur dahinter)
+    const corr = add(box(W, H, 0.02), new THREE.MeshBasicMaterial({ map: signTex(128, 160, (x2, w, h) => { const gr = x2.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a3f47'); gr.addColorStop(0.55, '#6b717a'); gr.addColorStop(1, '#2a2d33'); x2.fillStyle = gr; x2.fillRect(0, 0, w, h); const r = x2.createRadialGradient(w / 2, h * 0.5, 2, w / 2, h * 0.5, w * 0.45); r.addColorStop(0, 'rgba(255,244,220,.85)'); r.addColorStop(1, 'rgba(255,244,220,0)'); x2.fillStyle = r; x2.fillRect(0, 0, w, h); x2.fillStyle = 'rgba(0,0,0,.35)'; x2.fillRect(0, h * 0.9, w, h * 0.1); }) }), 0, H / 2, 0.012, g);
+    corr.material.toneMapped = false;
+    // Zarge
+    for (const sx of [-1, 1]) add(box(0.08, H + 0.08, 0.14), frameMat, sx * (W / 2 + 0.04), (H + 0.08) / 2, 0.07, g);
+    add(box(W + 0.16, 0.08, 0.14), frameMat, 0, H + 0.04, 0.07, g);
+    // Türflügel halb geöffnet (nach außen in die Halle)
+    const leafMat = M({ color: k < 2 ? 0x37404c : 0x4a5361, roughness: 0.5, metalness: 0.15 });
+    const leafW = k < 2 ? W / 2 : W;
+    const piv = new THREE.Group(); piv.position.set(-W / 2, 0, 0.1); piv.rotation.y = -0.95; g.add(piv);
+    add(box(leafW, H - 0.02, 0.05), leafMat, leafW / 2, H / 2, 0, piv);
+    add(box(leafW * 0.35, 0.5, 0.055), new THREE.MeshStandardMaterial({ color: 0x9fc4e6, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.55 }), leafW / 2, 1.55, 0, piv);
+    add(box(0.18, 0.03, 0.05), handle, leafW - 0.15, 1.05, 0.05, piv);
+    if (k < 2) { add(box(leafW, H - 0.02, 0.05), leafMat, W / 2 - leafW / 2, H / 2, 0.1, g); add(box(0.18, 0.03, 0.05), handle, 0.12, 1.05, 0.15, g); }
+    // Schild über der Tür
+    const sw = Math.max(1.3, W + 0.2), sh = 0.32;
+    const sign = add(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: signTex(512, 128, (x2, w, h) => { x2.fillStyle = '#15181d'; x2.fillRect(0, 0, w, h); x2.fillStyle = col; x2.fillRect(0, 0, 14, h); x2.fillStyle = '#f2f4f7'; x2.font = '800 56px system-ui, Arial, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(label, w / 2 + 7, h / 2 + 2); }) }), 0, H + 0.38, 0.12, g);
+    sign.material.toneMapped = false;
+    // Fußmatte
+    add(box(W * 0.9, 0.012, 0.8), M({ color: 0x24282e, roughness: 1 }), 0, 0.006, 0.55, g);
+    // Notausgang-Leuchte über den großen Gängen
+    if (k < 2) {
+      const ex = add(new THREE.PlaneGeometry(0.5, 0.18), new THREE.MeshBasicMaterial({ map: signTex(256, 92, (x2, w, h) => { x2.fillStyle = '#0d9b4a'; x2.fillRect(0, 0, w, h); x2.fillStyle = '#fff'; x2.fillRect(18, 18, 46, 56); x2.fillStyle = '#0d9b4a'; x2.fillRect(28, 26, 26, 48); x2.fillStyle = '#fff'; x2.beginPath(); x2.arc(98, 28, 9, 0, 7); x2.fill(); x2.fillRect(90, 40, 14, 26); x2.fillRect(104, 44, 22, 8); x2.fillRect(84, 62, 10, 20); x2.fillRect(102, 62, 22, 9); x2.beginPath(); x2.moveTo(160, 30); x2.lineTo(230, 30); x2.lineTo(230, 20); x2.lineTo(248, 46); x2.lineTo(230, 72); x2.lineTo(230, 62); x2.lineTo(160, 62); x2.fill(); }) }), 0, H + 0.82, 0.12, g);
+      ex.material.toneMapped = false;
+    }
+  });
+  // ---- Hallenuhr (Westwand)
+  const clock = new THREE.Group(); clock.position.set(-hx + 0.02, 3.6, -7.5); clock.rotation.y = Math.PI / 2; hall.add(clock);
+  add(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 40), M({ color: 0x20242a, roughness: 0.4, metalness: 0.5 }), 0, 0, 0.04, clock).rotation.x = Math.PI / 2;
+  const face = add(new THREE.CircleGeometry(0.37, 40), new THREE.MeshBasicMaterial({ map: signTex(256, 256, (x2, w) => { x2.fillStyle = '#f6f6f2'; x2.fillRect(0, 0, w, w); x2.fillStyle = '#111'; for (let i = 0; i < 60; i++) { x2.save(); x2.translate(128, 128); x2.rotate(i * Math.PI / 30); x2.fillRect(-(i % 5 ? 1.5 : 4), -118, i % 5 ? 3 : 8, i % 5 ? 10 : 22); x2.restore(); } x2.save(); x2.translate(128, 128); x2.rotate(-0.6); x2.fillRect(-5, -70, 10, 78); x2.rotate(2.4); x2.fillRect(-3.5, -100, 7, 108); x2.fillStyle = '#d22'; x2.rotate(1.3); x2.fillRect(-1, -105, 2, 120); x2.restore(); }) }), 0, 0, 0.085, clock);
+  face.material.toneMapped = false;
+  // ---- Hallenname (Ostwand, über den Bannern)
+  const nm = add(new THREE.PlaneGeometry(7.5, 0.9), new THREE.MeshBasicMaterial({ transparent: true, map: signTex(1024, 128, (x2, w, h) => { x2.fillStyle = '#1d2a44'; x2.font = '900 84px system-ui, Arial, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText('SPORTHALLE', w / 2, h / 2 + 4); }) }), hx - 0.17, 5.4, 0);
+  nm.rotation.y = -Math.PI / 2;
+  // ---- Ballwagen mit Bällen (Südwest-Ecke)
+  const cart = new THREE.Group(); cart.position.set(-20.2, 0, 10.7); hall.add(cart);
+  const wire = M({ color: 0x8b939d, roughness: 0.35, metalness: 0.8 });
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(box(0.025, 0.85, 0.025), wire, sx * 0.4, 0.5, sz * 0.3, cart);
+  for (const y of [0.18, 0.92]) { add(box(0.82, 0.025, 0.025), wire, 0, y, -0.3, cart); add(box(0.82, 0.025, 0.025), wire, 0, y, 0.3, cart); add(box(0.025, 0.025, 0.62), wire, -0.4, y, 0, cart); add(box(0.025, 0.025, 0.62), wire, 0.4, y, 0, cart); }
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(new THREE.SphereGeometry(0.04, 8, 6), M({ color: 0x15181d }), sx * 0.38, 0.04, sz * 0.28, cart);
+  const ballMats = [M({ color: 0xf2f0ea, roughness: 0.55 }), M({ color: 0x2459b8, roughness: 0.55 }), M({ color: 0xd8342c, roughness: 0.55 })];
+  let bi = 0; for (let ly = 0; ly < 3; ly++) for (let ix = 0; ix < 4; ix++) for (let iz = 0; iz < 3; iz++) { if (ly === 2 && (ix + iz) % 2) continue; const b = add(new THREE.SphereGeometry(0.093, 14, 10), ballMats[bi++ % 3], -0.28 + ix * 0.19, 0.3 + ly * 0.18, -0.19 + iz * 0.19, cart); b.castShadow = !!q.shadow; }
+  // ---- Trinkflaschen vor den Bänken, Handtücher
+  const bottle = [M({ color: 0x2f7fd8, roughness: 0.3, transparent: true, opacity: 0.85 }), M({ color: 0x23a35a, roughness: 0.3, transparent: true, opacity: 0.85 })];
+  const cap = M({ color: 0x15181d, roughness: 0.5 });
+  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) {
+    const x = s * 7.5 - 2.2 + k * 0.85 + (k % 2) * 0.12, z = 10.72 + (k % 3) * 0.05;
+    add(new THREE.CylinderGeometry(0.035, 0.038, 0.22, 10), bottle[s > 0 ? 1 : 0], x, 0.11, z);
+    add(new THREE.CylinderGeometry(0.018, 0.022, 0.04, 8), cap, x, 0.24, z);
+  }
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) add(box(0.32, 0.02, 0.38), M({ color: [0xf4f4f4, 0xd9e6f5, 0xf0e2c9][k], roughness: 1 }), s * 7.5 - 1.5 + k * 1.4, 0.48, 11.1);
+  // ---- Feuerlöscher (an den Wänden)
+  const red = M({ color: 0xc81e1e, roughness: 0.35, metalness: 0.2 });
+  for (const [x, z, ry] of [[-hx + 0.15, 9, 0], [hx - 0.15, -9, 0]]) { add(new THREE.CylinderGeometry(0.085, 0.085, 0.5, 14), red, x, 0.95, z); add(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 8), cap, x, 1.24, z); }
+}
+
 function buildBanners(hall, hx, hz) {
   const spots = [
     { pos: [-7.5, 3.45, hz - 0.02], rot: Math.PI, w: 6.2, team: 0 }, { pos: [7.5, 3.45, hz - 0.02], rot: Math.PI, w: 6.2, team: 1 },

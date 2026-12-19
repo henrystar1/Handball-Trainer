@@ -49,19 +49,59 @@ function capsuleProfile(r0, r1, len, n = 8) {
   return p;
 }
 
+/** Radius eines Profils an Stelle t (lineare Interpolation) */
+function rAt(prof, t) {
+  if (t <= prof[0][0]) return prof[0][1];
+  for (let i = 1; i < prof.length; i++) if (t <= prof[i][0]) { const [t0, r0] = prof[i - 1], [t1, r1] = prof[i]; return r0 + (r1 - r0) * (t - t0) / (t1 - t0 || 1); }
+  return prof[prof.length - 1][1];
+}
+/** Gebogene Fläche, die genau auf einem elliptischen Lathe-Körper liegt (für Nummern/Aufdrucke).
+ *  yToT: lokale Höhe → Profilstelle t; side: +1 vorne, -1 hinten */
+function surfacePatch(prof, yToT, sx, sz, side, w, y0, y1, lift = 0.003, nx = 10, ny = 8) {
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= ny; j++) {
+    const y = y0 + (y1 - y0) * j / ny, r = rAt(prof, yToT(y)), rx = r * sx, rz = r * sz;
+    for (let i = 0; i <= nx; i++) {
+      const x = -w / 2 + w * i / nx, q = Math.min(0.97, Math.abs(x) / rx);
+      pos.push(x, y, side * (rz * Math.sqrt(1 - q * q) + lift));
+      uv.push(side > 0 ? i / nx : 1 - i / nx, j / ny);
+    }
+  }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if (side > 0) idx.push(a, b, d, a, d, c); else idx.push(a, d, b, a, c, d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+/** Trikotnummer als Textur (wird je Nummer/Farbe nur einmal erzeugt) */
+const numTex = new Map();
+function numberTexture(n, fill, stroke, res) {
+  const key = n + fill + stroke + res; if (numTex.has(key)) return numTex.get(key);
+  const c = document.createElement('canvas'); c.width = c.height = res; const g = c.getContext('2d');
+  const txt = String(n), fs = res * (txt.length > 1 ? 0.78 : 0.9);
+  g.font = `900 ${fs}px "Arial Black", "Helvetica Neue", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (txt.length > 1) { g.save(); g.translate(res / 2, res / 2); g.scale(0.8, 1); g.translate(-res / 2, -res / 2); }
+  g.lineJoin = 'round'; g.lineWidth = res * 0.07; g.strokeStyle = stroke; g.strokeText(txt, res / 2, res * 0.54);
+  g.fillStyle = fill; g.fillText(txt, res / 2, res * 0.54);
+  if (txt.length > 1) g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  numTex.set(key, t); return t;
+}
+const hexCss = (h) => '#' + h.toString(16).padStart(6, '0');
+const lum = (h) => ((h >> 16 & 255) * 0.299 + (h >> 8 & 255) * 0.587 + (h & 255) * 0.114) / 255;
+
 const SKIN = [0xf1c8a8, 0xe0ac86, 0xc98e66, 0xa8714d, 0x7a4e33, 0x5a3a26];
 const HAIR = [0x2a1d14, 0x3c2a1c, 0x5a3d22, 0x8a6236, 0xc9a35c, 0x14110f, 0x6b2f1a];
 
 export class Human {
-  constructor({ kit, detail = 1, lefty = false, gk = false, height = 1, rand = Math.random }) {
+  constructor({ kit, detail = 1, lefty = false, gk = false, height = 1, rand = Math.random, number = null }) {
     this.detail = detail; this.lefty = lefty; this.gk = gk; this.s = height;
-    const seg = [8, 14, 22][detail];
+    const seg = [8, 14, 26][detail];
     const root = this.root = new THREE.Group();
     const scaleG = this.body = new THREE.Group(); scaleG.scale.setScalar(height); root.add(scaleG);
     const std = (o) => new THREE.MeshStandardMaterial(o);
     const skinC = SKIN[Math.floor(rand() * SKIN.length)];
     const mats = this.mats = {
-      skin: std({ color: skinC, roughness: 0.62 }),
+      skin: detail >= 2 ? new THREE.MeshPhysicalMaterial({ color: skinC, roughness: 0.52, sheen: 0.25, sheenRoughness: 0.6, sheenColor: 0xffe0d0 }) : std({ color: skinC, roughness: 0.62 }),
       shirt: detail >= 2 ? new THREE.MeshPhysicalMaterial({ color: kit.shirt, roughness: 0.72, sheen: 0.7, sheenRoughness: 0.75, sheenColor: 0xffffff }) : std({ color: kit.shirt, roughness: 0.78 }),
       trim: std({ color: kit.trim, roughness: 0.7 }),
       shorts: std({ color: kit.shorts, roughness: 0.82 }),
@@ -84,11 +124,26 @@ export class Human {
       ? [[0, 0.135], [0.1, 0.142], [0.35, 0.158], [0.6, 0.176], [0.8, 0.188], [0.9, 0.19], [0.95, 0.165], [0.985, 0.11], [1, 0.05]]
       : [[0, 0.14], [0.8, 0.18], [1, 0.08]];
     const torso = mk(limbGeo(0.46, torsoProf, seg, 1.0, 0.62), mats.shirt, this.chest); torso.rotation.x = Math.PI; torso.position.y = -0.06;
+    // Schulterpartie (Trapez/Deltamuskel unter dem Trikot): verbindet Rumpf und Schultern, keine „Kugelgelenke“ mehr
+    if (detail >= 1) {
+      const yoke = mk(new THREE.CapsuleGeometry(0.062, 0.25, 6, seg), mats.shirt, this.chest);
+      yoke.rotation.z = Math.PI / 2; yoke.scale.set(1, 1, 0.78); yoke.position.set(0, 0.318, -0.008);
+    }
     if (detail >= 1) { // Kragen + Seitenstreifen
       const col = mk(new THREE.TorusGeometry(0.052, 0.011, 6, seg), mats.trim, this.chest); col.rotation.x = Math.PI / 2; col.position.set(0, 0.395, 0.004); col.scale.set(1.1, 0.9, 1);
     }
-    // Rückennummer-freie Fläche; Brust Logo (nur hoch)
-    if (detail >= 2) { const lg = mk(new THREE.CircleGeometry(0.03, 12), mats.trim, this.chest); lg.position.set(-0.07, 0.26, 0.115); }
+    // Trikotnummer: groß auf dem Rücken, klein auf der Brust (ab Mittel), auf der Hose (Hoch)
+    if (number != null) {
+      const light = lum(kit.shirt) > 0.55, fill = light ? '#15181d' : '#ffffff';
+      const stroke = Math.abs(lum(kit.trim) - lum(kit.shirt)) > 0.25 ? hexCss(kit.trim) : (light ? '#ffffff' : '#15181d');
+      const res = detail >= 2 ? 256 : 128;
+      const nm = new THREE.MeshStandardMaterial({ map: numberTexture(number, fill, stroke, res), transparent: true, alphaTest: 0.35, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
+      this.mats.num = nm;
+      const yToT = (y) => (y + 0.06) / 0.46;
+      const back = new THREE.Mesh(surfacePatch(torsoProf, yToT, 1.0, 0.62, -1, 0.2, 0.09, 0.3), nm); back.renderOrder = 2; this.chest.add(back);
+      if (detail >= 1) { const fr = new THREE.Mesh(surfacePatch(torsoProf, yToT, 1.0, 0.62, 1, 0.085, 0.2, 0.285, 0.003, 6, 4), nm); fr.position.x = -0.055; fr.renderOrder = 2; this.chest.add(fr); }
+    }
+    if (detail >= 2 && number == null) { const lg = mk(new THREE.CircleGeometry(0.03, 12), mats.trim, this.chest); lg.position.set(-0.07, 0.26, 0.115); }
 
     // ---- Kopf
     this.neckG = new THREE.Group(); this.neckG.position.y = 0.38; this.chest.add(this.neckG);
@@ -125,6 +180,7 @@ export class Human {
       const upper = mk(limbGeo(B.upper, capsuleProfile(0.052, 0.04, B.upper), seg), mats.skin);
       const sleeve = mk(limbGeo(B.upper * armSleeve, [[0, 0.064], [0.2, 0.066], [1, gk ? 0.05 : 0.06]], seg), mats.shirt, upper);
       sleeve.position.y = 0.005;
+      if (detail >= 1 && !gk) { const cuff = mk(new THREE.TorusGeometry(0.061, 0.0065, 6, seg), mats.trim, upper); cuff.rotation.x = Math.PI / 2; cuff.position.y = 0.005 - B.upper * armSleeve + 0.006; }
       const fore = mk(limbGeo(B.fore, capsuleProfile(0.04, 0.03, B.fore), seg), gk ? mats.shirt : mats.skin);
       const hand = new THREE.Group(); scaleG.add(hand);
       const palmG = new THREE.SphereGeometry(0.048, Math.max(8, seg - 4), 8); palmG.scale(0.82, 1.15, 0.4);
@@ -137,7 +193,7 @@ export class Human {
       }
       const sh = mk(new THREE.SphereGeometry(0.049, seg, Math.max(6, seg - 6)), mats.shirt); sh.scale.set(0.95, 1, 1);
       // Ellbogen-Gelenk (verdeckt den Übergang Ober-/Unterarm)
-      const el = detail >= 1 ? mk(new THREE.SphereGeometry(0.041, Math.max(8, seg - 6), 8), gk ? mats.shirt : mats.skin) : null;
+      const el = detail >= 1 ? mk(new THREE.SphereGeometry(0.037, Math.max(8, seg - 6), 8), gk ? mats.shirt : mats.skin) : null;
       if (detail >= 2) { // Bizeps-Wölbung
         const bi = mk(new THREE.SphereGeometry(0.036, 10, 8), mats.skin, upper); bi.scale.set(1, 2.2, 1); bi.position.set(0, -B.upper * 0.55, 0.014);
       }
@@ -149,13 +205,15 @@ export class Human {
       const shortLeg = mk(limbGeo(B.thigh * (gk ? 1 : 0.5), [[0, 0.088], [1, gk ? 0.06 : 0.082]], seg), mats.shorts, thigh);
       const shin = mk(limbGeo(B.shin, [[0, 0.05], [0.04, 0.054], [0.3, 0.056], [0.75, 0.038], [1, 0.033]], seg), mats.skin);
       const sock = mk(limbGeo(B.shin * 0.62, [[0, 0.052], [0.25, 0.057], [1, 0.037]], seg), mats.sock, shin); sock.position.y = -B.shin * 0.38;
+      if (detail >= 1 && !gk) { const band = mk(new THREE.TorusGeometry(0.0545, 0.006, 6, seg), kit.trim === 0xffffff ? mats.shirt : mats.trim, shin); band.rotation.x = Math.PI / 2; band.position.y = -B.shin * 0.38 - 0.018; }
       if (gk) shortLeg.material = mats.shorts;
       const foot = new THREE.Group(); scaleG.add(foot);
       const up = mk(detail ? limbGeo(0.25, [[0, 0.03], [0.15, 0.048], [0.6, 0.05], [0.9, 0.04], [1, 0.012]], seg, 1, 0.75) : new THREE.BoxGeometry(0.1, 0.08, 0.26), mats.shoe, foot);
       if (detail) { up.rotation.x = -Math.PI / 2; up.position.set(0, -0.035, -0.06); up.scale.set(1, 1, 0.9); } else up.position.set(0, -0.03, 0.06);
       const sole = mk(new THREE.BoxGeometry(0.1, 0.025, 0.27), mats.sole, foot); sole.position.set(0, -0.0625, 0.065);
       // Knie-Gelenk und Wade
-      const kn = detail >= 1 ? mk(new THREE.SphereGeometry(0.054, Math.max(8, seg - 6), 8), gk ? mats.shorts : mats.skin) : null;
+      const kn = detail >= 1 ? mk(new THREE.SphereGeometry(0.05, Math.max(8, seg - 6), 8), gk ? mats.shorts : mats.skin) : null;
+      if (kn) kn.scale.set(0.95, 1.05, 0.9);
       if (detail >= 2) { const calf = mk(new THREE.SphereGeometry(0.045, 10, 8), mats.skin, shin); calf.scale.set(1, 2.4, 1); calf.position.set(0, -B.shin * 0.3, -0.016); }
       return { side, thigh, shin, foot, kn, hip: V(), knee: V(), ankle: V() };
     });

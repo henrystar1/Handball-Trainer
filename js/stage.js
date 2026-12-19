@@ -64,7 +64,7 @@ export class Stage {
       if (!P) {
         let seed = hash(key.split('|')[0]) || 1;
         const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-        const human = new Human({ kit, detail: this.q.detail, lefty: e.lefty, gk: e.gk, height: e.ref ? 1.0 : 0.95 + rand() * 0.1, rand });
+        const human = new Human({ kit, detail: this.q.detail, lefty: e.lefty, gk: e.gk, height: e.ref ? 1.0 : 0.95 + rand() * 0.1, rand, number: jerseyNumber(e, i) });
         this.dyn.add(human.root);
         const blob = this.blob(0.9); this.dyn.add(blob);
         const roleRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -112,7 +112,7 @@ export class Stage {
       const s = ti === 0 ? -1 : 1, bx = s * 7.5;
       for (let k = 0; k < subs; k++) {
         let seed = 7919 * (ti * 10 + k + 3); const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-        const human = new Human({ kit, detail: Math.min(this.q.detail, 1), height: 0.95 + rand() * 0.08, rand });
+        const human = new Human({ kit, detail: Math.min(this.q.detail, 1), height: 0.95 + rand() * 0.08, rand, number: [13, 15, 19, 20, 22, 24][k] });
         human.root.position.set(bx + (k - (subs - 1) / 2) * 1.15, 0, 11.12); human.root.rotation.y = Math.PI;
         const pose = makePose(); sitPose(pose, k % 3, human.s);
         human.apply(pose); this.scene.add(human.root);
@@ -262,4 +262,13 @@ export class Stage {
   }
 }
 
+/** Rückennummern: feste Nummern je Position, damit dieselbe Figur immer dieselbe Nummer trägt */
+const NUM_A = { TW: 1, LA: 6, RL: 9, RM: 10, RR: 23, RA: 17, KM: 4, KM2: 18 };
+const NUM_D = [3, 8, 11, 14, 21, 25], NUM_TEAM = { H: [6, 9, 10, 23, 17, 4, 1], G: [3, 8, 11, 14, 21, 25, 16] };
+function jerseyNumber(e, i) {
+  if (e.ref) return null;
+  const m = /^([HG])(\d)$/.exec(e.pid || ''); if (m) return NUM_TEAM[m[1]][+m[2] - 1] ?? null;
+  if (e.team === 'A') return e.gk ? 1 : NUM_A[e.id] ?? 7;
+  return e.gk ? 16 : NUM_D[(e.slot ?? i) % 6];
+}
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h) % 2147483646 + 1; }

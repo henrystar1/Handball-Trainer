@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.7.0 – 19.12.2026
+- **Rückennummern:** jede Figur trägt eine feste Nummer – groß auf dem Rücken, klein auf der Brust (ab Grafik „Mittel“); Farbe automatisch kontrastreich zum Trikot, Rand in der Trikot-Akzentfarbe; Bankspieler mit eigenen Nummern
+- **Spieler schöner:** durchgehende Schulterpartie unter dem Trikot statt sichtbarer Gelenkkugeln, kleinere Ellbogen/Knie, Ärmelbündchen und Stutzen-Ring in der Akzentfarbe, Haut mit leichtem Glanz (Hoch), feinere Rundungen (Hoch)
+- **Halle:** zwei Kabinengänge (Heim/Gast) mit offener Doppeltür, beleuchtetem Flur, Schild und Notausgang-Leuchte; Türen zu Kabinen 3–4 und Schiedsrichterkabine; Hallenuhr, Schriftzug „SPORTHALLE“, Ballwagen mit Bällen, Trinkflaschen und Handtücher an den Bänken, Feuerlöscher
+
 ## 0.6.1 – 19.12.2026
 - **Torwart dreht sich nicht mehr im Kreis:** Er schaut immer ins Spielfeld (höchstens ca. 55° zur Seite), dreht sich nicht, wenn er den Ball selbst hat oder der Ball hinter ihm ist, und bleibt während des Wurfs dem Werfer zugewandt (vorher drehte er sich mit dem vorbeifliegenden Ball weg); ruhigere Drehgeschwindigkeit
 - Gilt auch für den Torwart des Angriffs (Abwurf beim Gegenstoß)
