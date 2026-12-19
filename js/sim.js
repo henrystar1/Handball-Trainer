@@ -295,7 +295,13 @@ export class Sim {
     if (this.dyn && !this.result) this.dynamics(t);
     if (this.zoneWatch >= 0 && !this.zoneSeen) { const a = st[this.zoneWatch]; if (a.air <= 0 && goalDist(a.x, a.z) < 5.95 && this.holder === this.zoneWatch) { this.zoneSeen = true; this.tl.events.push({ t, kind: 'kreis', pos: [a.x, a.z] }); } }
     if (this.defZoneK >= 0 && !this.defZoneSeen) { const d = st[this.def[this.defZoneK]]; if (goalDist(d.x, d.z) < 5.9) { this.defZoneSeen = true; this.tl.events.push({ t, kind: '7m', pos: [d.x, d.z] }); } }
-    if (this.charger >= 0 && !this.chargeDone) { const a = st[this.charger], d = st[this.chargeDef]; if (Math.hypot(a.x - d.x, a.z - d.z) < 0.7) { this.chargeDone = true; this.tl.events.push({ t, kind: 'stuermer', pos: [d.x, d.z] }); this.tl.actions[this.chargeDef].push({ type: 'fouled', t0: t, t1: t + 1.0 }); this.defState[this.def.indexOf(this.chargeDef)].pinPos = [d.x - 0.6, d.z]; } }
+    if (this.charger >= 0 && !this.chargeDone) { const a = st[this.charger], d = st[this.chargeDef]; if (Math.hypot(a.x - d.x, a.z - d.z) < 0.7) { this.chargeDone = true; this.tl.events.push({ t, kind: 'stuermer', pos: [d.x, d.z] });
+      // Abwehrspieler wird umgerannt und fällt nach hinten, Angreifer prallt ab
+      const dx = d.x - a.x, dz = d.z - a.z, L = Math.hypot(dx, dz) || 1;
+      this.tl.actions[this.chargeDef].push({ type: 'fall', t0: t, t1: t + 2.6 });
+      this.tl.actions[this.charger].push({ type: 'fouled', t0: t, t1: t + 0.8 });
+      const ds = this.defState[this.def.indexOf(this.chargeDef)]; ds.pinPos = [d.x + dx / L * 0.55, d.z + dz / L * 0.55]; ds.pinFace = [a.x, a.z];
+      this.plans[this.charger] = [{ t0: t + 0.05, dur: 0.6, pts: [[a.x, a.z], [a.x - dx / L * 0.5, a.z - dz / L * 0.5]], len: 0.5, easeIn: false }]; } }
     for (const i of this.refs) {
       const r = st[i], field = E[i].id === 'SR1';
       const tg = field ? [clamp(bp[0] - 7.5, -16, 11.5), clamp(bp[1] * 0.3 + 3.2, -4, 6.5)] : [clamp(bp[0] > 4 ? GOAL.x - 0.7 : bp[0] + 8, -6, GOAL.x - 0.7), -10.45];
@@ -462,7 +468,10 @@ export class Sim {
       let best = -1, bd = 1e9; this.def.forEach((di, k) => { const d = Math.hypot(this.st[di].x - c.near[0], this.st[di].z - c.near[1]); if (d < bd) { bd = d; best = k; } });
       const ds = this.defState[best]; ds.pinned = true; ds.pinPos = c.near; ds.pinFace = [c.near[0] - 3, c.near[1]];
       this.charger = i; this.chargeDef = this.def[best];
-      this.plans[i].push({ t0: t, dur: c.dur || 0.9, pts: [[this.st[i].x, this.st[i].z], c.to], len: polyLen([[this.st[i].x, this.st[i].z], c.to]), easeIn: false });
+      // Abwehrspieler steht schon (Position eingenommen), erst dann läuft der Angreifer frontal hinein
+      const tgo = t + (c.wait ?? 0.6), a0 = [this.st[i].x, this.st[i].z], dx = c.near[0] - a0[0], dz = c.near[1] - a0[1], L = Math.hypot(dx, dz) || 1;
+      c.to = [c.near[0] + dx / L * 1.2, c.near[1] + dz / L * 1.2]; ds.pinFace = [a0[0], a0[1]];
+      this.plans[i].push({ t0: tgo, dur: c.dur || 0.9, pts: [[this.st[i].x, this.st[i].z], c.to], len: polyLen([[this.st[i].x, this.st[i].z], c.to]), easeIn: false });
     } else if (c.type === 'noDribble') { const i = idx[c.by]; if (i != null) this.tl.noDribble.push(i);
     } else if (c.type === 'event') { this.tl.events.push({ t, kind: c.kind, pos: c.pos || this.ballXZ(t) });
     } else if (c.type === 'foul') { this.pending.push({ ...c, t });
@@ -777,6 +786,10 @@ export class Sim {
     let T = d / speed + 0.02;
     let result = c.result || (this.demo ? 'goal' : this.shotResult(by, type));
     if (result === 'save' && act?.blocker != null && !c.result && this.rand() < 0.55) result = 'block';
+    if (result === 'block' && act?.blocker == null) { // erzwungener Block: nächster Abwehrspieler vor dem Werfer blockt
+      let best = -1, bd = 1e9; for (const di of this.def) { if (di === this.gkD) continue; const q = this.st[di], dd = Math.hypot(q.x - from3[0], q.z - from3[2]); if (q.x > from3[0] - 0.3 && dd < bd) { bd = dd; best = di; } }
+      if (best < 0 || bd > 3.5) result = 'save'; else { if (act) act.blocker = best; else act = { blocker: best }; this.tl.actions[best].push({ type: 'block', t0: t - 0.25, t1: t + 0.6 }); }
+    }
     const seg = { type: 'flight', kind: 'shot', variant: type, t0: t, t1: t + T, from: from3, to: to3, arc: type === 'heber' ? 1.3 : type === 'stand' ? 0.75 : 0.15, who: by, result };
     if (type === 'aufsetzer' || type === 'dreher') {
       const bu = type === 'dreher' ? 0.72 : 0.65;

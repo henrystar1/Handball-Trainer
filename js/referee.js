@@ -29,18 +29,59 @@ const WHY = {
 const DEF7 = 'Der Abwehrspieler hat den Torraum betreten, um den Angreifer zu stoppen. Dadurch wurde eine klare Torchance verhindert – 7 m!';
 
 // ------------------------------------------------------------------ Situationen
-const SCEN = [
-  { id: 'schritte', truth: 'schritte', build(sim, t) { sim.pass('RL', t); sim.add({ type: 'noDribble', by: 'RL', t }); sim.move('RL', [[10.2, -1.0], [9.8, 2.6]], t + 0.55, 1.55); sim.add({ type: 'event', kind: 'schritte', t: t + 1.45 }); sim.pass('RR', t + 2.4); sim.add({ type: 'end', t: t + 4.2 }); } },
-  { id: 'fuss', truth: 'fuss', build(sim, t) { sim.pass('RL', t); sim.add({ type: 'pass', to: 'LA', t: t + 1.0, foot: true }); } },
-  { id: 'kreis', truth: 'kreis', build(sim, t) { sim.pass('RL', t); sim.pass('LA', t + 1.0); sim.add({ type: 'enterZone', by: 'LA', to: [16.4, -5.4], t: t + 1.9, dur: 1.0 }); sim.shot(t + 3.1, { shotType: 'stand' }); } },
-  { id: 'def7', truth: '7m', build(sim, t) { sim.move('RM', [[11.4, 0.2]], t, 0.9); sim.move('RM', [[13.2, -0.4]], t + 0.9, 0.7); sim.add({ type: 'defZone', near: [13.8, -1.4], to: [15.1, -0.5], t: t + 0.95 }); sim.add({ type: 'end', t: t + 3.2 }); } },
-  { id: 'stuermer', truth: 'stuermer', build(sim, t) { sim.pass('RL', t); sim.add({ type: 'charge', by: 'RL', near: [12.6, -3.6], to: [14.2, -3.3], t: t + 1.2, dur: 0.9 }); sim.add({ type: 'end', t: t + 3.6 }); } },
-  { id: 'foulFW', truth: 'freiwurf', build(sim, t) { sim.pass('RR', t); sim.move('RR', [[11.6, 4.2]], t + 0.7, 0.8); sim.add({ type: 'foul', t: t + 1.4, forceFree: true }); } },
-  { id: 'foul7', truth: '7m', build(sim, t) { sim.pass('RL', t); sim.move('RL', [[12.0, -3.2], [13.4, -2.2]], t + 0.6, 1.1); sim.add({ type: 'foul', t: t + 1.6, force7m: true }); } },
-  { id: 'tor', truth: 'tor', build(sim, t) { sim.pass('RR', t); sim.move('RR', [[11.0, 4.0]], t + 0.6, 0.9); sim.shot(t + 1.4, { result: 'goal' }); } },
-  { id: 'gehalten', truth: 'weiter', build(sim, t) { sim.pass('RL', t); sim.move('RL', [[10.8, -4.4]], t + 0.6, 0.9); sim.shot(t + 1.45, { result: 'save' }); } },
-  { id: 'tor2', truth: 'tor', build(sim, t) { sim.pass('RL', t); sim.pass('LA', t + 1.0); sim.move('LA', [[17.6, -7.4], [16.6, -6.4]], t + 1.6, 0.8); sim.shot(t + 2.3, { result: 'goal' }); } },
+// Jede Situation gibt es meist für beide Seiten (s = 1: links aus Sicht des Angriffs, s = -1: gespiegelt).
+const FLIP = { LA: 'RA', RA: 'LA', RL: 'RR', RR: 'RL', RM: 'RM', KM: 'KM' };
+const BOTH = [1, -1];
+const WHY_WING = 'Der Außen ist vor dem Torraum abgesprungen und hat den Ball vor der Landung geworfen. In den Kreis springen ist erlaubt – Tor!';
+const WHY_BLOCK = 'Der Abwehrspieler hat den Wurf mit den Armen geblockt – erlaubt. Kein Pfiff, das Spiel läuft weiter.';
+const WHY_KM7 = 'Der Kreisläufer hatte den Ball frei am Kreis und wurde von hinten festgehalten. Klare Torchance regelwidrig verhindert – 7 m!';
+const WHY_KMSCHRITTE = 'Der Kreisläufer hat nach dem Fangen mehr als drei Schritte gemacht, ohne zu prellen – Schrittfehler.';
+const WHY_KMKREIS = 'Der Kreisläufer ist nach dem Fangen mit dem Ball auf die Torraumlinie bzw. in den Torraum getreten, ohne abzuspringen – Ball für die Abwehr.';
+
+const SCEN_DEF = [
+  { id: 'schritte', truth: 'schritte', sides: BOTH, build(sim, t, R, P) {
+    sim.pass(R('RL'), t); sim.add({ type: 'noDribble', by: R('RL'), t });
+    sim.move(R('RL'), [P([10.2, -1.6]), P([9.6, 2.2])], t + 0.55, 1.6);
+    sim.add({ type: 'event', kind: 'schritte', t: t + 1.5 }); sim.pass(R('RR'), t + 2.5); sim.add({ type: 'end', t: t + 4.2 }); } },
+  { id: 'schritteKM', truth: 'schritte', why: WHY_KMSCHRITTE, sides: BOTH, build(sim, t, R, P) {
+    sim.move('KM', [P([13.4, -2.2])], t, 0.8); sim.pass('KM', t + 0.7); sim.add({ type: 'noDribble', by: 'KM', t });
+    sim.move('KM', [P([13.2, 0.2]), P([13.0, 2.4])], t + 1.5, 1.6);
+    sim.add({ type: 'event', kind: 'schritte', t: t + 2.5 }); sim.add({ type: 'end', t: t + 4.6 }); } },
+  { id: 'fuss', truth: 'fuss', sides: BOTH, build(sim, t, R) { sim.pass(R('RL'), t); sim.add({ type: 'pass', to: R('LA'), t: t + 1.0, foot: true }); } },
+  { id: 'fussRM', truth: 'fuss', sides: BOTH, build(sim, t, R) { sim.add({ type: 'pass', to: R('RL'), t, foot: true }); } },
+  { id: 'kreis', truth: 'kreis', sides: BOTH, build(sim, t, R, P) {
+    sim.pass(R('RL'), t); sim.pass(R('LA'), t + 1.0); sim.add({ type: 'enterZone', by: R('LA'), to: P([16.4, -5.4]), t: t + 1.9, dur: 1.0 }); sim.shot(t + 3.1, { shotType: 'stand' }); } },
+  { id: 'kreisKM', truth: 'kreis', why: WHY_KMKREIS, sides: BOTH, build(sim, t, R, P) {
+    sim.move('KM', [P([13.6, -1.6])], t, 0.7); sim.pass('KM', t + 0.6);
+    sim.add({ type: 'enterZone', by: 'KM', to: P([15.2, -1.2]), t: t + 1.5, dur: 0.8 }); sim.shot(t + 2.5, { shotType: 'stand' }); } },
+  { id: 'kreisRL', truth: 'kreis', sides: BOTH, build(sim, t, R, P) {
+    sim.pass(R('RL'), t); sim.move(R('RL'), [P([12.2, -2.6])], t + 0.6, 0.9);
+    sim.add({ type: 'enterZone', by: R('RL'), to: P([14.6, -2.0]), t: t + 1.5, dur: 0.8 }); sim.shot(t + 2.5, { shotType: 'stand' }); } },
+  { id: 'def7', truth: '7m', why: DEF7, sides: [1], build(sim, t) {
+    sim.move('RM', [[11.4, 0.2]], t, 0.9); sim.move('RM', [[13.2, -0.4]], t + 0.9, 0.7);
+    sim.add({ type: 'defZone', near: [13.8, -1.4], to: [15.1, -0.5], t: t + 0.95 }); sim.add({ type: 'end', t: t + 3.2 }); } },
+  { id: 'def7RL', truth: '7m', why: DEF7, sides: BOTH, build(sim, t, R, P) {
+    sim.pass(R('RL'), t); sim.move(R('RL'), [P([12.0, -3.0]), P([13.0, -2.4])], t + 0.6, 1.1);
+    sim.add({ type: 'defZone', near: P([13.6, -3.2]), to: P([14.7, -2.2]), t: t + 1.2 }); sim.add({ type: 'end', t: t + 3.6 }); } },
+  { id: 'stuermer', truth: 'stuermer', sides: BOTH, build(sim, t, R, P) {
+    sim.pass(R('RL'), t); sim.add({ type: 'charge', by: R('RL'), near: P([12.4, -3.4]), to: P([14.0, -3.2]), t: t + 0.9, dur: 1.0 }); sim.add({ type: 'end', t: t + 4.2 }); } },
+  { id: 'stuermerRM', truth: 'stuermer', sides: [1], build(sim, t) {
+    sim.add({ type: 'charge', by: 'RM', near: [12.3, 0.9], to: [14.0, 1.1], t: t + 0.3, dur: 1.1 }); sim.add({ type: 'end', t: t + 4.0 }); } },
+  { id: 'foulFW', truth: 'freiwurf', sides: BOTH, build(sim, t, R, P) { sim.pass(R('RR'), t); sim.move(R('RR'), [P([11.6, 4.2])], t + 0.7, 0.8); sim.add({ type: 'foul', t: t + 1.4, forceFree: true }); } },
+  { id: 'foulFWRM', truth: 'freiwurf', sides: [1], build(sim, t) { sim.move('RM', [[11.4, -0.6]], t + 0.2, 0.9); sim.add({ type: 'foul', t: t + 1.0, forceFree: true }); } },
+  { id: 'foul7', truth: '7m', sides: BOTH, build(sim, t, R, P) { sim.pass(R('RL'), t); sim.move(R('RL'), [P([12.0, -3.2]), P([13.4, -2.2])], t + 0.6, 1.1); sim.add({ type: 'foul', t: t + 1.6, force7m: true }); } },
+  { id: 'foul7KM', truth: '7m', why: WHY_KM7, sides: BOTH, build(sim, t, R, P) { sim.move('KM', [P([13.8, -1.2])], t, 0.7); sim.pass('KM', t + 0.6); sim.add({ type: 'foul', t: t + 1.5, force7m: true }); } },
+  { id: 'tor', truth: 'tor', sides: BOTH, build(sim, t, R, P) { sim.pass(R('RR'), t); sim.move(R('RR'), [P([11.0, 4.0])], t + 0.6, 0.9); sim.shot(t + 1.4, { result: 'goal' }); } },
+  { id: 'torAussen', truth: 'tor', why: WHY_WING, sides: BOTH, build(sim, t, R, P) { sim.pass(R('RL'), t); sim.pass(R('LA'), t + 1.0); sim.move(R('LA'), [P([17.6, -7.4]), P([16.6, -6.4])], t + 1.6, 0.8); sim.shot(t + 2.3, { result: 'goal' }); } },
+  { id: 'torKM', truth: 'tor', sides: BOTH, build(sim, t, R, P) { sim.move('KM', [P([13.9, -1.0])], t, 0.7); sim.pass('KM', t + 0.6); sim.shot(t + 1.5, { result: 'goal' }); } },
+  { id: 'gehalten', truth: 'weiter', sides: BOTH, build(sim, t, R, P) { sim.pass(R('RL'), t); sim.move(R('RL'), [P([10.8, -4.4])], t + 0.6, 0.9); sim.shot(t + 1.45, { result: 'save' }); } },
+  { id: 'gehaltenAussen', truth: 'weiter', sides: BOTH, build(sim, t, R, P) { sim.pass(R('RR'), t); sim.pass(R('RA'), t + 1.0); sim.move(R('RA'), [P([17.6, 7.4]), P([16.6, 6.4])], t + 1.6, 0.8); sim.shot(t + 2.3, { result: 'save' }); } },
+  { id: 'block', truth: 'weiter', why: WHY_BLOCK, sides: BOTH, build(sim, t, R, P) { sim.pass(R('RL'), t); sim.move(R('RL'), [P([11.4, -3.6])], t + 0.6, 0.8); sim.shot(t + 1.4, { result: 'block', shotType: 'sprung' }); } },
 ];
+// alle Varianten (Situation × Seite)
+export const SCEN = SCEN_DEF.flatMap(d => d.sides.map(s => ({ ...d, s, key: d.id + (s < 0 ? '-r' : ''),
+  build: (sim, t) => d.build(sim, t, (r) => s > 0 ? r : FLIP[r], (p) => [p[0], p[1] * s]) })));
+export const SCEN_COUNT = SCEN.length;
 
 // Tempo-Stufen: Spielgeschwindigkeit und Bedenkzeit nach der Szene (Sekunden)
 const LEVELS = [
@@ -106,8 +147,8 @@ export class Referee {
   next() {
     const a = this.app, r = Math.random;
     // ausgeglichen: nicht zweimal dieselbe Situation
-    let sc; do { sc = SCEN[Math.floor(r() * SCEN.length)]; } while (sc === this.sc && SCEN.length > 1);
-    this.sc = sc;
+    if (!this.deck?.length) { this.deck = SCEN.slice().sort(() => r() - 0.5); if (this.deck[0] === this.sc) this.deck.push(this.deck.shift()); }
+    const sc = this.sc = this.deck.shift();
     const sim = this.sim = new Sim({ sys: '6:0', att: { ...BASE_POS }, ball: 'RM', seed: (r() * 1e6) | 1, reaction: 0.3, noRefs: false });
     sim.demo = false;
     sc.build(sim, 0.9);
@@ -115,18 +156,20 @@ export class Referee {
     sim.runUntil(0.05);
     a.stage.setTimeline(sim.tl, a.kits, {}); a.syncToggles(); a.stage.overlay.setVisible(false);
     if (!this.quiz) { const P = a.stage.people[sim.tl.idx.SR1]; if (P) P.human.root.visible = false; this.hideRef = sim.tl.idx.SR1; }
+    if (this.rep) this.endReplay();
+    if (!this.quiz) { a.stage.rig.setMode('manual'); a.stage.rig.snap = true; }
     this.called = null; this.done = false; this.paused = false; this.freeze = null;
     $('question').hidden = true;
     this.setCalls(!this.quiz, false);
     a.setCoach(`Situation ${this.n + 1}`, this.quiz ? 'Schau genau hin. Am Ende entscheidest du.' : 'Lauf mit und beobachte. Du kannst sofort pfeifen – oder nach der Szene in Ruhe entscheiden, das Spiel hält dann an.');
-    if (this.quiz) { a.stage.rig.setMode(r() < 0.5 ? 'tribune' : 'stand'); a.stage.rig.snap = true; }
+    if (this.quiz) { a.stage.rig.setMode(r() < 0.5 ? 'tribune' : 'tv'); a.stage.rig.snap = true; }
   }
 
   update(dt) {
     const a = this.app, sim = this.sim;
     if (this.rep) { // Wiederholung in Zeitlupe
       this.rep.t += dt * 0.4; a.stage.update(Math.min(this.rep.t, this.rep.t1));
-      if (this.rep.t >= this.rep.t1 + 0.6) { a.stage.rig.setMode(this.rep.mode); this.rep = null; }
+      if (this.rep.t >= this.rep.t1 + 0.6) this.endReplay();
       if (this.hideRef != null && a.stage.people[this.hideRef]) a.stage.people[this.hideRef].human.root.visible = false;
       return;
     }
@@ -178,7 +221,7 @@ export class Referee {
     this.done = true; this.paused = true; this.n++;
     const sim = this.sim, truth = this.sc.truth, ev = sim.tl.events.find(e => ['schritte', 'fuss', 'kreis', '7m', 'stuermer', 'freiwurf', 'tor'].includes(e.kind));
     let ok, head, text;
-    const why = this.sc.id === 'def7' ? DEF7 : WHY[truth];
+    const why = this.sc.why || WHY[truth];
     const callName = (id) => CALLS.find(x => x.id === id).short;
     if (!c) {
       ok = false;
@@ -214,10 +257,15 @@ export class Referee {
 
   /** Wiederholung des Ereignisses aus seitlicher Perspektive in Zeitlupe */
   replay() {
-    const sim = this.sim, ev = sim.tl.events[0];
-    const te = ev ? ev.t : sim.t;
-    this.rep = { t: Math.max(0, te - 2.2), t1: Math.min(sim.t, te + 1.2), mode: this.app.stage.rig.mode };
-    this.app.stage.rig.setMode(this.app.stage.rig.mode === 'stand' ? 'tribune' : 'stand'); this.app.stage.rig.snap = true;
+    const sim = this.sim, ev = sim.tl.events[0], rig = this.app.stage.rig;
+    const te = ev ? ev.t : sim.t, pos = ev ? ev.pos : [14, 0];
+    this.rep = { t: Math.max(0, te - 2.2), t1: Math.min(sim.t, te + 1.2) };
+    rig.setMode('free'); Object.assign(rig.orbit, { az: -Math.PI / 2 + 0.35 * Math.sign(pos[1] || 1), el: 0.3, r: 8.5 }); rig.orbit.target.set(pos[0], 0.9, pos[1]); rig.snap = true;
+  }
+  endReplay() {
+    this.rep = null; const rig = this.app.stage.rig;
+    if (this.quiz) rig.setMode('tribune'); else rig.setMode('manual');
+    rig.snap = true;
   }
   onTap() {}
 }

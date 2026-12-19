@@ -77,7 +77,7 @@ export class Motion {
     const ts = throwSide === 0 ? 1 : -1; // Vorzeichen der Wurfseite in lokal X
 
     // ---------------- Aktionen ermitteln
-    let foot = null, shot = null, pass = null, catchA = null, save = null, block = null, feint = null, foul = null, fouled = null, whistle = null, reach = null, pfeint = null, bfeint = null;
+    let fall = null, foot = null, shot = null, pass = null, catchA = null, save = null, block = null, feint = null, foul = null, fouled = null, whistle = null, reach = null, pfeint = null, bfeint = null;
     for (const a of tl.actions[i]) {
       if (a.t0 > t + 0.5) continue;
       if (a.type === 'reach' && t >= a.t0 - 0.1 && t <= a.t1 + 0.25) reach = a;
@@ -89,6 +89,7 @@ export class Motion {
       else if (a.type === 'feint' && t >= a.t0 && t <= a.t1 + 0.15) feint = a;
       else if (a.type === 'foul' && t >= a.t0 - 0.1 && t <= a.t1) foul = a;
       else if (a.type === 'fouled' && t >= a.t0 && t <= a.t1) fouled = a;
+      else if (a.type === 'fall' && t >= a.t0 && t <= a.t1) fall = a;
       else if (a.type === 'whistle' && t >= a.t0 - 0.1 && t <= a.t1) whistle = a;
       else
       if (a.type === 'shot' && t >= a.t0 - 0.25 && t <= a.land + 0.6) shot = a;
@@ -410,6 +411,17 @@ export class Motion {
       const w = env(t, fouled.t0, fouled.t0 + 0.15, fouled.t1 - 0.3, fouled.t1);
       P.pitch -= 0.2 * w; C.pitch -= 0.25 * w; C.roll += 0.15 * w;
       for (let a = 0; a < 2; a++) { const side = a === 0 ? 1 : -1; H[a].pos.lerp(V(side * 0.55, shY + 0.05, shZ + 0.1), w * 0.8); }
+    }
+    // ---------------- Umgerannt: nach hinten auf den Boden fallen, abstützen, wieder aufstehen
+    if (fall) {
+      const k = t - fall.t0, d = fall.t1 - fall.t0;
+      const w = k < 0.5 ? smooth(k / 0.5) : k > d - 0.7 ? smooth((d - k) / 0.7) : 1;
+      const lie = k < 0.5 ? 0 : k > d - 0.7 ? 0 : Math.min(1, (k - 0.5) / 0.3) * 0.25;
+      P.y = lerp(P.y, 0.16 * h, w); P.z = lerp(P.z, -0.32, w); P.x = lerp(P.x, 0, w);
+      P.pitch = lerp(P.pitch, -0.55 - lie, w); C.pitch = lerp(C.pitch, -0.35 - lie, w); P.roll *= 1 - w; C.roll *= 1 - w;
+      for (let f = 0; f < 2; f++) { const side = f === 0 ? 1 : -1; pose.feet[f].pos.lerp(V(side * 0.2, BODY.ankleH * h, 0.38 + (f ? 0.1 : 0)), w); pose.feet[f].pitch = lerp(pose.feet[f].pitch, -0.3, w); }
+      for (let a = 0; a < 2; a++) { const side = a === 0 ? 1 : -1; H[a].pos.lerp(V(side * 0.34, 0.06, -0.62), w); H[a].pole.set(side, 0.2, 0.6).normalize(); }
+      pose.head.pitch = lerp(pose.head.pitch, -0.2, w);
     }
     // ---------------- Schiedsrichter: Pfiff, Arm hoch
     if (whistle) {

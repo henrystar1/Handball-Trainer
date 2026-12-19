@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.2 – 19.12.2026
+- Schiri-Simulator: Wiederholung zeigt die Szene seitlich aus der Nähe; danach steht man wieder als Schiri auf dem Feld (vorher landete die Kamera auf der Tribüne)
+- Stürmerfoul gut erkennbar: Abwehrspieler steht zuerst, Angreifer läuft frontal hinein, der Abwehrspieler fällt nach hinten um und steht wieder auf
+- 39 Situationen statt 10 (beide Seiten, Kreisläufer, Außen, Block, erlaubter Sprung in den Kreis …), gemischt ohne Wiederholung
+- Regel-Quiz: Kameras nicht mehr aus dem Publikum
+
 ## 0.4.1 – 19.12.2026
 - Schiri-Simulator leichter: Tempo-Stufen Leicht (langsam, 12 s Bedenkzeit), Mittel (7 s), Profi (Originaltempo, 3,5 s)
 - Nach jeder Szene hält das Spiel an („Pfeif jetzt!“ mit Countdown); „Weiterspielen“ ist dann wählbar
