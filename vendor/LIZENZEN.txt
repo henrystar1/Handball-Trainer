@@ -1,0 +1,2 @@
+three.js 0.187 – MIT License – Copyright 2010-2026 Three.js Authors – https://threejs.org
+mp4-muxer 5.2.2 – MIT License – Copyright (c) 2023 Vanilagy – https://github.com/Vanilagy/mp4-muxer

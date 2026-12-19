@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HB Taktik">
+<meta name="theme-color" content="#11151b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Handball Taktik</title>
+<meta name="claude:search" content="3D-Lernprogramm für Handball-Taktik: Spielzüge abspielen und aus allen Perspektiven ansehen, Abwehrsysteme wie 6:0, 5:1 und 3:2:1 im Abwehr-Trainer durchspielen, Entscheidungstraining, Quiz und eigener Spielzug-Editor. Dunkle Oberfläche mit einer Sporthalle in 3D.">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/", "mp4-muxer": "./vendor/mp4-muxer.mjs" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- ============================================================ Startmenü -->
+<section id="home" class="screen page">
+  <div class="wrap">
+    <header class="hero">
+      <div class="logo">🤾</div>
+      <div><h1>Handball Taktik</h1><p class="sub">Spielzüge &amp; Abwehr lernen – in 3D</p></div>
+    </header>
+    <div class="tiles">
+      <button class="tile big" data-go="library"><span class="ti">▶️</span><b>Spielzüge</b><small>Abspielen und aus jeder Perspektive ansehen</small></button>
+      <button class="tile big" data-go="trainer"><span class="ti">🛡️</span><b>Abwehr-Trainer</b><small>Ball passen – die Abwehr verschiebt sich</small></button>
+      <button class="tile" data-go="decision"><span class="ti">🧠</span><b>Entscheidungen</b><small>Was würdest du tun?</small></button>
+      <button class="tile" data-go="quiz"><span class="ti">❓</span><b>Quiz</b><small>Laufwege &amp; Abwehrregeln</small></button>
+      <button class="tile" data-go="editor-new"><span class="ti">✏️</span><b>Spielzug zeichnen</b><small>Eigene Spielzüge erstellen</small></button>
+      <button class="tile" data-go="mine"><span class="ti">📁</span><b>Meine Spielzüge</b><small id="mine-count">Gespeichert &amp; geteilt</small></button>
+    </div>
+    <div class="foot">
+      <button class="chip" data-go="settings">⚙️ Einstellungen</button>
+      <button class="chip" data-go="help">ℹ️ Hilfe &amp; Legende</button>
+      <button class="chip" id="install-btn" hidden>📲 Zum Home-Bildschirm</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ Spielzug-Liste -->
+<section id="library" class="screen page">
+  <div class="bar"><button class="back" data-back>‹ Menü</button><h2>Spielzüge</h2><span></span></div>
+  <div class="wrap" id="library-list"></div>
+</section>
+
+<!-- ============================================================ Meine Spielzüge -->
+<section id="mine" class="screen page">
+  <div class="bar"><button class="back" data-back>‹ Menü</button><h2>Meine Spielzüge</h2><button class="chip" data-go="editor-new">＋ Neu</button></div>
+  <div class="wrap" id="mine-list"></div>
+</section>
+
+<!-- ============================================================ 3D-Ansicht (Viewer / Trainer / Entscheidung / Quiz) -->
+<section id="stage-ui" class="screen">
+  <div class="bar glass top">
+    <button class="back" id="stage-back">‹</button>
+    <div class="title"><b id="stage-title">Spielzug</b><small id="stage-sub"></small></div>
+    <button class="chip" id="sys-btn" title="Abwehrsystem">Abwehr 6:0</button>
+    <button class="icon" id="more-btn" title="Mehr">⋯</button>
+  </div>
+  <div class="side">
+    <button class="fab" id="cam-btn" title="Perspektive">🎥</button>
+    <button class="fab toggle on" id="paths-btn" title="Laufwege">〰️</button>
+    <button class="fab toggle on" id="labels-btn" title="Positionen">🏷️</button>
+    <button class="fab toggle" id="roles-btn" title="Abwehr-Aufgaben">🛡️</button>
+  </div>
+  <div id="coach" class="glass coach"><span id="coach-step"></span><p id="coach-text"></p></div>
+  <div id="role-legend" class="glass legend" hidden>
+    <span><i style="background:#ff453a"></i>tritt heraus</span><span><i style="background:#ffd60a"></i>hilft/sichert</span><span><i style="background:#0a84ff"></i>deckt Kreis</span><span><i style="background:#bf5af2"></i>gesperrt</span>
+  </div>
+  <!-- Abspielleiste (Viewer) -->
+  <div id="player-bar" class="glass controls">
+    <div class="row">
+      <button class="icon" id="pb-prev" title="Schritt zurück">⏮</button>
+      <button class="icon play" id="pb-play" title="Abspielen">▶</button>
+      <button class="icon" id="pb-next" title="Schritt vor">⏭</button>
+      <div class="scrub"><input type="range" id="pb-time" min="0" max="1000" value="0"><div id="pb-ticks"></div></div>
+      <button class="chip" id="pb-speed">1×</button>
+    </div>
+  </div>
+  <!-- Trainer-Leiste -->
+  <div id="trainer-bar" class="glass controls" hidden>
+    <p class="hint" id="trainer-hint">Tippe auf einen Angreifer, um ihm den Ball zu passen.</p>
+    <div class="row wrapr">
+      <button class="btn" id="tr-auto">▶ Durchspielen</button>
+      <button class="btn" id="tr-shot">🎯 Wurf</button>
+      <button class="btn" id="tr-push">⬆ Stoßen: an</button>
+      <button class="btn ghost" id="tr-reset">↺ Neu</button>
+      <button class="chip" id="tr-speed">1×</button>
+    </div>
+  </div>
+  <!-- Entscheidung / Quiz -->
+  <div id="question" class="glass sheet" hidden>
+    <div class="qhead"><span id="q-progress"></span><span id="q-score"></span></div>
+    <h3 id="q-text"></h3>
+    <div id="q-options" class="opts"></div>
+    <div id="q-feedback" class="feedback" hidden></div>
+    <div class="row end"><button class="btn" id="q-next" hidden>Weiter ›</button></div>
+  </div>
+</section>
+
+<!-- ============================================================ Editor -->
+<section id="editor" class="screen">
+  <div class="bar top">
+    <button class="back" id="ed-back">‹</button>
+    <input id="ed-name" class="name" placeholder="Name des Spielzugs" maxlength="40">
+    <button class="chip" id="ed-sys">Abwehr 6:0</button>
+    <button class="icon" id="ed-more">⋯</button>
+  </div>
+  <div class="ed-main">
+    <canvas id="board"></canvas>
+    <div class="ed-tools glass">
+      <button class="tool on" data-tool="move"><span>✋</span>Laufen</button>
+      <button class="tool" data-tool="pass"><span>⤳</span>Pass</button>
+      <button class="tool" data-tool="screen"><span>⊥</span>Sperre</button>
+      <button class="tool" data-tool="shot"><span>🎯</span>Wurf</button>
+      <button class="tool" data-tool="erase"><span>⌫</span>Löschen</button>
+    </div>
+    <div class="ed-hint glass" id="ed-hint"></div>
+  </div>
+  <div class="ed-bottom">
+    <div class="steps" id="ed-steps"></div>
+    <div class="row ed-step-opts">
+      <label class="dur">Dauer <input type="range" id="ed-dur" min="0.5" max="3" step="0.1"><b id="ed-dur-v"></b></label>
+      <input id="ed-text" placeholder="Erklärung zu diesem Schritt (optional)" maxlength="120">
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="ed-roster">👥 Spieler</button>
+      <button class="btn ghost" id="ed-del-step">🗑 Schritt</button>
+      <span class="grow"></span>
+      <button class="btn" id="ed-save">💾 Speichern</button>
+      <button class="btn primary" id="ed-play">▶ In 3D ansehen</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ Einstellungen -->
+<section id="settings" class="screen page">
+  <div class="bar"><button class="back" data-back>‹ Menü</button><h2>Einstellungen</h2><span></span></div>
+  <div class="wrap form">
+    <h3>Grafik</h3>
+    <div class="seg" id="set-quality"><button data-v="low">Niedrig</button><button data-v="medium">Mittel</button><button data-v="high">Hoch</button></div>
+    <p class="note">Niedrig: einfache Figuren, keine Schatten – für ältere Geräte. Hoch: detaillierte Spieler, weiche Schatten.</p>
+    <h3>Anzeige</h3>
+    <label class="sw"><input type="checkbox" id="set-paths" checked><span>Laufwege anzeigen</span></label>
+    <label class="sw"><input type="checkbox" id="set-defpaths"><span>Laufwege der Abwehr anzeigen</span></label>
+    <label class="sw"><input type="checkbox" id="set-labels" checked><span>Positionen über den Spielern</span></label>
+    <label class="sw"><input type="checkbox" id="set-roles"><span>Aufgaben der Abwehr farbig markieren</span></label>
+    <label class="row">Start-Perspektive <select id="set-cam"></select></label>
+    <h3>Trikots</h3>
+    <div class="row"><span id="kit-preview" class="kits"></span><button class="btn ghost" id="set-kits">🎲 Neu würfeln</button></div>
+    <h3>Speicher</h3>
+    <div class="row wrapr"><button class="btn ghost" id="set-export">⬇ Alle Spielzüge sichern (Datei)</button><button class="btn ghost" id="set-import">⬆ Datei laden</button><input type="file" id="set-file" accept=".json,application/json" hidden></div>
+    <p class="note" id="storage-note"></p>
+    <h3>Offline &amp; Home-Bildschirm</h3>
+    <p class="note" id="offline-note">Die App funktioniert nach dem ersten Öffnen auch ohne Internet.<br>iPhone/iPad: In Safari auf <b>Teilen</b> (□↑) tippen → <b>Zum Home-Bildschirm</b>.<br>PC (Chrome/Edge): Installieren-Symbol in der Adressleiste.</p>
+  </div>
+</section>
+
+<!-- ============================================================ Hilfe -->
+<section id="help" class="screen page">
+  <div class="bar"><button class="back" data-back>‹ Menü</button><h2>Hilfe &amp; Legende</h2><span></span></div>
+  <div class="wrap prose">
+    <h3>Bedienung</h3>
+    <ul>
+      <li><b>Kamera drehen:</b> mit einem Finger / der Maus ziehen. <b>Zoomen:</b> zwei Finger auseinander / Mausrad. <b>Verschieben:</b> zwei Finger ziehen / rechte Maustaste.</li>
+      <li><b>🎥</b> wählt eine Perspektive: von oben, Tribüne, Trainerbank, hinter dem Angriff, hinter dem Tor, Torwart-Sicht, Sicht eines Spielers oder Ball folgen.</li>
+      <li><b>Leertaste</b> Abspielen/Pause, <b>← →</b> Schritt zurück/vor (PC).</li>
+    </ul>
+    <h3>Linien auf dem Boden</h3>
+    <ul class="legend-list">
+      <li><i class="ln team"></i> Laufweg der Angreifer (hell = kommt noch, dunkel = schon gelaufen)</li>
+      <li><i class="ln dash"></i> Pass</li>
+      <li><i class="ln red"></i> Torwurf</li>
+      <li><i class="ln yellow"></i> Sperre</li>
+    </ul>
+    <h3>Positionen</h3>
+    <p><b>Angriff:</b> LA Linksaußen, RL Rückraum links, RM Rückraum Mitte, RR Rückraum rechts, RA Rechtsaußen, KM Kreisläufer, TW Torwart.</p>
+    <p><b>Abwehr</b> (aus Sicht der Abwehr benannt): AL/AR Außen links/rechts, HL/HR Halb links/rechts, IL/IR/IM Innen, VL/VM/VR vorgezogen. Der Abwehrspieler gegenüber dem Linksaußen ist also der <i>Außen rechts</i>.</p>
+    <h3>Regeln der Abwehr in diesem Programm</h3>
+    <ul>
+      <li>Die ganze Abwehr verschiebt sich zur Ballseite.</li>
+      <li>Der zuständige Abwehrspieler <b>tritt heraus</b> gegen den Ballbesitzer.</li>
+      <li>Seine Nachbarn <b>helfen/sichern</b> und schließen die Lücke.</li>
+      <li>Spieler am Kreis werden von der hinteren Reihe <b>übernommen</b>.</li>
+      <li>Ein <b>gesperrter</b> Abwehrspieler bleibt hängen.</li>
+      <li>Die Abwehr reagiert mit ca. 0,3 s Reaktionszeit – darum funktionieren schnelle Spielzüge.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ Dialoge -->
+<div id="sheet-bg" class="sheet-bg" hidden></div>
+<div id="sheet" class="glass dialog" hidden><div class="dialog-head"><h3 id="sheet-title"></h3><button class="icon" id="sheet-close">✕</button></div><div id="sheet-body"></div></div>
+<div id="toast"></div>
+<div id="loading" class="loading"><div class="spinner"></div><p>Halle wird aufgebaut …</p></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

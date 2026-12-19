@@ -1,0 +1,63 @@
+# Spezifikation – Handball Trainer
+
+Stand: 19.12.2026. Festgelegt im Gespräch zwischen Henry und Claude. Grundlage war das Projekt `henrystar1/Sporthalle`. Dieses Projekt ist ein **eigenes Spiel**, die Sporthalle wird getrennt weiterentwickelt.
+
+## Ziel
+Lernprogramm für Handball-Taktik: Spielzüge vorführen und Abwehrformationen verstehen, in 3D.
+
+## Zielgruppe
+Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
+
+## Plattformen
+- iPad (z. B. A16), iPhone und PC; Bedienung per Touch und Maus/Tastatur
+- Offline nutzbar, Installation auf dem Home-Bildschirm
+- Eigene Spielzüge im Gerätespeicher; Sicherung als Datei möglich
+- Sprache: nur Deutsch
+
+## Halle und Feld
+- Nur Handball-Ausstattung, keine Sandbox-Geräte, kein Torwagen
+- Feld 40 × 20 m (war bereits korrekt), Tore 3 × 2 m stehen fest auf beiden Torlinien
+- Nur Handball-Linien auf dem Boden
+
+## Spieler
+- 7 gegen 7 inklusive Torhüter
+- Trikotfarben zufällig, Gegner immer klar unterscheidbar, Torhüter in eigenen Farben
+- Über dem Spieler nur die Position (LA, RL, RM, RR, RA, KM, TW), keine Rückennummern
+- Abwehrspieler werden aus Sicht der Abwehr benannt (AL/AR, HL/HR, IL/IR/IM, VL/VM/VR)
+- Bewegungen möglichst realistisch (Laufen, Springen, Werfen). Bei „Hoch“ sehr detailliert, bei „Niedrig“ einfachere Figuren für schwächere Geräte
+
+## Spielzüge
+- Bibliothek: Jugo (Schub: alle verlagern auf eine Seite, der Außen sperrt), Kreuzen, Sperre und Absetzen, Einlaufen zum 2. Kreis, Stoßen, Kempa-Trick, Parallelstoß
+- Sonderlagen: Überzahl 6:5, Unterzahl 5:6, 7 gegen 6 (leeres Tor), Freiwurf nach Abpfiff, 7 m
+- Gegenstoß: 1. und 2. Welle
+- Laufwege werden auf dem Boden markiert (Laufweg, Pass gestrichelt, Wurf rot, Sperre gelb)
+- Abspielen, Pause, Zeitlupe, Schritt vor/zurück, Erklärungstext pro Schritt
+- Beliebige Perspektiven: von oben, Tribüne, Trainerbank, hinter dem Angriff, hinter dem Tor, Torwart, hinter einem Spieler, mit den Augen eines Spielers, Ball folgen, frei drehen
+- Bibliotheks-Spielzüge enden mit Tor (Musterlösung)
+
+## Abwehr
+- Systeme: 6:0, 5:1, 3:2:1, 4:2, 3:3, Manndeckung, 5:0 (Unterzahl), Mauer beim Freiwurf
+- Abwehr arbeitet mit **festen Regeln**, ohne zufällige Fehler, damit man sie erklären kann:
+  verschieben zur Ballseite, Heraustreten des Zuständigen, Nachbarn helfen/sichern, Kreis übernehmen
+- Wer gesperrt wird, **bleibt hängen** (zum Zeigen)
+- Reaktionszeit ca. 0,3 s, damit schnelle Spielzüge funktionieren
+- Abwehr-Trainer: automatisch durchspielen lassen oder den Ball gezielt an Spieler passen; die Abwehr bewegt sich entsprechend, mit Abschluss und Torwart
+
+## Abschluss und Torwart
+- Die Ecke wird nach der Stellung des Torwarts gewählt
+- Wurfarten: Sprungwurf, Dreher, Heber, Aufsetzer, Fallwurf, Kempa, 7-m-Standwurf
+- Torwart mit Grundstellung, hohen Paraden und Beinabwehr
+- Außerhalb der Bibliothek entscheidet die Wurfsituation (freie Wurfbahn, Entfernung, Winkel) über Tor oder Parade
+
+## Zusatzfunktionen (zugesagt)
+- Quiz-Modus (Laufweg antippen, Passempfänger, wer tritt heraus, Wissensfragen)
+- Entscheidungstraining (Situation stoppt beim Ballempfang, Antwort mit Begründung)
+- Eigene Spielzüge zeichnen (Editor), sofort in 3D ansehen
+- Teilen per Link, Speicher, Offline, Home-Bildschirm
+- MP4-Export aus jeder Perspektive, Auflösung wählbar (720p–4K), Quer-/Hochformat/Quadrat, Zeitlupe
+- Übersichtliches, leicht verständliches Menü
+
+## Offene Punkte / Ideen
+- Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren
+- Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen
+- Test auf echtem iPad/iPhone
