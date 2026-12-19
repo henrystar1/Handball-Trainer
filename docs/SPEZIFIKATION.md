@@ -70,6 +70,10 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - **Neuer Modus „Ganzes Spiel“**: Anwurf, Aufbau, Spielzüge aus der Bibliothek, Ballzirkulation, Rückraumwürfe, Konter, Fouls, Freiwurf, 7 m, Tore, Spielstand mit Uhr (5/10/20 Minuten oder endlos), Anzeigetafel in der Halle, Abwehrsysteme pro Team wählbar
 - Grafikstufe „Hoch“ realistischer (Gelenke, Muskeln, Frisuren, Trikotstoff)
 
+## Absprachen 3. Runde
+- Direkter Freiwurf nach Abpfiff: kein Absprung erlaubt → Standwurf
+- Abwehrsysteme müssen leicht zu finden und mit einem Tipp zu wechseln sein (Leiste direkt über den Abspielknöpfen)
+
 ## Offene Punkte / Ideen
 - Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen

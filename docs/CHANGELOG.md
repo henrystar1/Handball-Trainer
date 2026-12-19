@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.1 – 19.12.2026
+- Freiwurf nach Abpfiff: Standwurf ohne Absprung (ein Fuß bleibt am Boden), Ball im Bogen über die Mauer
+- Abwehr-Leiste in der Bedienleiste (Spielzüge und Abwehr-Trainer): 6:0, 5:1, 3:2:1, 4:2, 3:3, Manndeckung mit einem Tipp wechseln; Knopf oben rechts heißt jetzt „🛡 Abwehr … ▾“
+
 ## 0.2.0 – 19.12.2026
 - Neuer Modus **Ganzes Spiel** (Anwurf, Aufbau, Spielzüge, Konter, Fouls, Freiwurf, 7 m, Tore, Spielstand, Uhr, Anzeigetafel)
 - Schiedsrichter (Feld/Tor) mit Pfiff-Gesten; Auswechselbänke mit Spielern; Trainer mit Gesten

@@ -96,7 +96,7 @@ export function startMode(m) {
   app.mode = m;
   // Standard-Oberfläche
   $('player-bar').hidden = true; $('trainer-bar').hidden = true; $('question').hidden = true; $('coach').classList.remove('hide'); $('score').hidden = true;
-  $('sys-btn').hidden = false; $('more-btn').hidden = false; $('stage-sub').textContent = '';
+  $('sys-btn').hidden = false; $('more-btn').hidden = false; $('stage-sub').textContent = ''; clearSysRow();
   show('stage-ui');
   m.open();
   syncToggles();
@@ -148,7 +148,20 @@ export function systemSheet(current, onPick, opts = {}) {
   openSheet('Abwehrsystem', '<div class="list">' + list.map(k => `<button class="li ${k === current ? 'on' : ''}" data-v="${k}"><span class="ic">🛡️</span><span><b>${SYSTEMS[k].name}</b><small>${SYSTEMS[k].desc}</small></span></button>`).join('') + '</div>', (v) => { closeSheet(); onPick(v); });
 }
 app.systemSheet = systemSheet;
-export function setSysLabel(sys) { $('sys-btn').textContent = 'Abwehr ' + (SYSTEMS[sys]?.name || sys).replace(' (Unterzahl)', '').replace(' (Freiwurf)', ''); }
+export function setSysLabel(sys) { $('sys-btn').textContent = '🛡 Abwehr ' + (SYSTEMS[sys]?.name || sys).replace(' (Unterzahl)', '').replace(' (Freiwurf)', '') + ' ▾'; }
+/** Abwehr-Leiste in der Bedienleiste: alle Systeme als Knöpfe, ein Tipp wechselt */
+export function sysRow(current, onPick, opts = {}) {
+  const list = SYSTEM_ORDER.filter(k => !SYSTEMS[k].hidden && (opts.allow5 || k !== '5:0'));
+  const html = opts.fixed
+    ? `<span class="lbl">🛡 Abwehr</span><span class="fixed">${esc(SYSTEMS[current]?.name || current)} – bei diesem Spielzug fest vorgegeben</span>`
+    : `<span class="lbl">🛡 Abwehr</span>` + list.map(k => `<button data-sys="${k}" class="${k === current ? 'on' : ''}" title="${esc(SYSTEMS[k].desc)}">${k === 'Mann' ? 'Mann' : SYSTEMS[k].name.replace(' (Unterzahl)', '')}</button>`).join('');
+  document.querySelectorAll('[data-sysrow]').forEach(el => {
+    el.innerHTML = html;
+    el.onclick = (e) => { const b = e.target.closest('[data-sys]'); if (!b || b.classList.contains('on')) return; onPick(b.dataset.sys); };
+  });
+}
+export function clearSysRow() { document.querySelectorAll('[data-sysrow]').forEach(el => { el.innerHTML = ''; el.onclick = null; }); }
+app.sysRow = sysRow;
 app.setSysLabel = setSysLabel;
 
 export function setCoach(step, text) {
@@ -177,6 +190,7 @@ export class Viewer {
     app.stage.setTimeline(this.tl, app.kits, { defPaths: app.settings.defPaths });
     syncToggles();
     setSysLabel(this.sys);
+    sysRow(this.sys, (v) => this.setSystem(v), { fixed: this.play.fixedSys });
     // Schrittmarken
     const ticks = $('pb-ticks'); ticks.innerHTML = '';
     for (const m of this.tl.markers) if (m.i > 0 && m.t < this.tl.duration) { const i = document.createElement('i'); i.style.left = (m.t / this.tl.duration * 100) + '%'; ticks.appendChild(i); }
@@ -202,8 +216,9 @@ export class Viewer {
   close() { removeEventListener('keydown', this.key); }
   chooseSystem() {
     if (this.play.fixedSys) { toast('Bei diesem Spielzug ist die Abwehr vorgegeben.'); return; }
-    systemSheet(this.sys, (v) => { this.sys = v; if (!this.play.custom) app.sys = v; const keep = this.t; this.build(); this.t = Math.min(keep, this.dur); toast('Abwehr: ' + SYSTEMS[v].name); });
+    systemSheet(this.sys, (v) => this.setSystem(v));
   }
+  setSystem(v) { this.sys = v; if (!this.play.custom) app.sys = v; const keep = this.t; this.build(); this.t = Math.min(keep, this.dur); toast('Abwehr: ' + SYSTEMS[v].name, 1400); }
   toggle() { if (this.t >= this.dur - 0.01) this.t = 0; this.playing = !this.playing; this.autoplay = false; this.syncPlay(); }
   syncPlay() { $('pb-play').textContent = this.playing ? '❚❚' : (this.t >= this.dur - 0.01 ? '↺' : '▶'); }
   stepJump(d) {

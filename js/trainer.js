@@ -40,6 +40,7 @@ export class Trainer {
     a.stage.setTimeline(this.sim.tl, a.kits, {});
     a.syncToggles();
     a.setSysLabel(this.sys);
+    a.sysRow(this.sys, (v) => { this.sys = v; if (v !== '5:0') this.app.sys = v; this.reset(); this.app.toast('Abwehr: ' + SYSTEMS[v].name, 1400); }, { allow5: true });
     $('stage-sub').textContent = SYSTEMS[this.sys].desc;
     this.lastHolder = this.sim.holder; this.resultShown = false; this.overlayT = 0; this.autoPasses = 0; this.autoT = 0.8;
     this.lastCoach = '';

@@ -277,7 +277,7 @@ export class Motion {
         ft.yaw *= 1 - airW; fs.yaw *= 1 - airW;
       }
       if (t < tR) { pose.ballMode = 'one'; pose.ballHand = throwSide; }
-      if (v === '7m') { // Standwurf: Füße fest, Schritt nach vorn
+      if (v === '7m' || v === 'stand') { // Standwurf: Füße fest, Schritt nach vorn
         const f0 = pose.feet[1 - throwSide], f1 = pose.feet[throwSide];
         f0.pos.set((throwSide === 1 ? 1 : -1) * 0.14, BODY.ankleH * h, 0.38); f1.pos.set(ts * 0.16, BODY.ankleH * h, -0.32);
         P.y = Math.min(P.y, base - 0.06);

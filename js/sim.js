@@ -572,7 +572,7 @@ export class Sim {
     const lefty = E.lefty;
     const hand = lefty ? 1 : -1;
     const jumpH = type === '7m' || type === 'stand' || type === 'unterarm' ? 0 : 0.42;
-    const relH = type === 'unterarm' ? 1.0 : 2.05;
+    const relH = type === 'unterarm' ? 1.0 : type === 'stand' ? 2.1 : 2.05;
     const sideOff = type === 'unterarm' ? 0.45 : 0.2;
     const from3 = [s.x + Math.sin(s.yaw) * 0.3 + Math.cos(s.yaw) * hand * -sideOff, relH + jumpH, s.z + Math.cos(s.yaw) * 0.3 - Math.sin(s.yaw) * hand * -sideOff];
     // Ecke wählen: dorthin, wo der Torwart NICHT steht
@@ -589,13 +589,14 @@ export class Sim {
     else if (type === 'unterarm') ty = 0.3 + this.rand() * 0.35;
     else ty = this.rand() < 0.55 ? 1.62 : 0.4;
     if (type === '7m') { ty = this.rand() < 0.5 ? 1.6 : 0.35; }
+    if (type === 'stand') { ty = 1.7; tz = side * (GOAL.w / 2 - 0.25); }
     const to3 = [GOAL.x + 0.05, ty, tz];
     const d = Math.hypot(to3[0] - from3[0], to3[2] - from3[2]);
     const speed = type === 'kempa' ? 17 : type === 'heber' ? 9.5 : type === 'dreher' ? 15 : type === 'unterarm' ? 19 : SPEED.shot;
     let T = d / speed + 0.02;
     let result = c.result || (this.demo ? 'goal' : this.shotResult(by, type));
     if (result === 'save' && act?.blocker != null && !c.result && this.rand() < 0.55) result = 'block';
-    const seg = { type: 'flight', kind: 'shot', variant: type, t0: t, t1: t + T, from: from3, to: to3, arc: type === 'heber' ? 1.3 : 0.15, who: by, result };
+    const seg = { type: 'flight', kind: 'shot', variant: type, t0: t, t1: t + T, from: from3, to: to3, arc: type === 'heber' ? 1.3 : type === 'stand' ? 0.75 : 0.15, who: by, result };
     if (type === 'aufsetzer' || type === 'dreher') {
       const bu = type === 'dreher' ? 0.72 : 0.65;
       const bp = [lerp(from3[0], to3[0], bu + 0.08), lerp(from3[2], to3[2], bu) - (type === 'dreher' ? side * 0.5 : 0)];

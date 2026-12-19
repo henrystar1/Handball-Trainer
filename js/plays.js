@@ -125,8 +125,8 @@ export const PLAYS = [
     desc: 'Direkter Freiwurf von der 9-m-Linie nach dem Schlusspfiff. Die Abwehr stellt eine Mauer.',
     setup: { att: { LA: [11.2, -6.6], RL: [11.4, -2.8], RM: [10.9, 0.6], RR: [11.4, 3.2], RA: [11.4, 6.6], KM: [11.6, 1.8] }, ball: 'RM' },
     steps: [
-      { dur: 1.5, text: 'Alle Mitspieler stehen hinter der 9-m-Linie. RM nimmt Anlauf.', moves: { RM: [[10.2, 0.4]] } },
-      { dur: 0.9, text: 'Sprungwurf über die Mauer.', moves: { RM: [[10.95, 0.5]] }, shot: { at: 0.55, type: 'sprung' } },
+      { dur: 1.5, text: 'Alle Mitspieler stehen hinter der 9-m-Linie. RM stellt sich an den Ball – ein Fuß muss beim Wurf am Boden bleiben.', moves: { RM: [[10.7, 0.45]] } },
+      { dur: 1.0, text: 'Standwurf über die Mauer – kein Absprung erlaubt (direkter Freiwurf nach Abpfiff).', shot: { at: 0.3, type: 'stand' } },
     ],
   },
   {
