@@ -282,7 +282,8 @@ export class Sim {
       else tgt = keeperTarget(bp[0], bp[1]);
       if (t < this.feintUntil) tgt = [tgt[0] + 0.25, clamp(tgt[1] + this.feintSide * 0.75, -1.2, 1.2)];
       this.follow(this.gkD, tgt, [0, 0], 10, 3.2, 3.5);
-      this.turn(this.gkD, yawTo(bp[0] - g.x, bp[1] - g.z), 8);
+      // Beim Wurf und nach dem Tor nicht mehr drehen: Torwart bleibt dem Werfer zugewandt und reagiert mit der Parade
+      if (this.flight?.kind !== 'shot' && this.result !== 'goal') this.turn(this.gkD, gkYaw(g, bp, -1), 3.2);
       g.stance = 1; g.lookX = bp[0]; g.lookZ = bp[1];
     }
     // Torwart (Angriff) bleibt im eigenen Tor, außer er hat einen Plan
@@ -290,7 +291,8 @@ export class Sim {
       const g = st[this.gkA];
       this.planPos(this.gkA, t + DT, pp, pv);
       this.follow(this.gkA, pp, pv, 8, 5, 3);
-      this.turn(this.gkA, yawTo(bp[0] - g.x, bp[1] - g.z), 6);
+      const run = Math.hypot(g.vx, g.vz) > 2.5;
+      this.turn(this.gkA, run ? yawTo(g.vx, g.vz) : gkYaw(g, bp, 1), 6);
       g.stance = 0.4; g.lookX = bp[0]; g.lookZ = bp[1];
     }
     if (this.dyn && !this.result) this.dynamics(t);
@@ -944,6 +946,15 @@ export function depthPoint(p, sys) { const sh = DEPTH[sys] || 0; if (!sh) return
 
 function kempaVel(x, z, vx, vz) { const dx = GOAL.x - x, dz = z * 0.35 - z, L = Math.hypot(dx, dz) || 1; return [vx * 0.35 + dx / L * 2.4, vz * 0.35 + dz / L * 2.4]; }
 
+/** Blickrichtung des Torwarts: zum Ball, aber immer Richtung Spielfeld (nie zum eigenen Tor drehen).
+ *  Ist der Ball sehr nah (er hält ihn selbst) oder hinter ihm, schaut er geradeaus ins Feld – sonst dreht er sich im Kreis. */
+function gkYaw(g, bp, dir) {
+  const fwd = Math.atan2(dir, 0); // dir -1: Blick nach -x, +1: nach +x
+  const dx = bp[0] - g.x, dz = bp[1] - g.z;
+  if (Math.hypot(dx, dz) < 1.2 || dx * dir < 0.3) return fwd;
+  const d = clamp(wrap(Math.atan2(dx, dz) - fwd), -0.95, 0.95);
+  return wrap(fwd + d);
+}
 function polyLen(pts) { let L = 0; for (let k = 1; k < pts.length; k++) L += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); return L; }
 function polyAt(pts, len, u, out) {
   if (pts.length === 1 || len < 1e-6) { out[0] = pts[pts.length - 1][0]; out[1] = pts[pts.length - 1][1]; return out; }

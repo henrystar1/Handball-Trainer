@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.1 – 19.12.2026
+- **Torwart dreht sich nicht mehr im Kreis:** Er schaut immer ins Spielfeld (höchstens ca. 55° zur Seite), dreht sich nicht, wenn er den Ball selbst hat oder der Ball hinter ihm ist, und bleibt während des Wurfs dem Werfer zugewandt (vorher drehte er sich mit dem vorbeifliegenden Ball weg); ruhigere Drehgeschwindigkeit
+- Gilt auch für den Torwart des Angriffs (Abwurf beim Gegenstoß)
+
 ## 0.6.0 – 19.12.2026
 - **Editor:** Laufwege werden so gezeichnet, wie man sie mit Finger/Maus zieht – auch Kurven (Linie wird automatisch geglättet und vereinfacht); lange Laufwege bekommen automatisch genug Zeit
 - **Editor:** Rückgängig-Knopf (↶) und Strg+Z; auf dem iPhone kompakte Knöpfe
