@@ -1,7 +1,7 @@
 // Haupt-App: Navigation, 3D-Bühne, Spielzug-Viewer, Dialoge, Einstellungen
 import { Stage } from './stage.js';
 import { compilePlay } from './sim.js';
-import { PLAYS, CATEGORIES, playById } from './plays.js';
+import { PLAYS, CATEGORIES, playById, searchPlays, TAG_LIST } from './plays.js';
 import { SYSTEMS, SYSTEM_ORDER } from './defense.js';
 import { VIEWS } from './camera.js';
 import { QUALITY, ROLE_NAMES } from './config.js';
@@ -40,7 +40,8 @@ export function show(id, push = true) {
   if (push && app.screen && app.screen !== id) app.stack.push(app.screen);
   for (const s of SCREENS) $(s).classList.toggle('on', s === id);
   app.screen = id;
-  $('view').style.visibility = id === 'stage-ui' ? 'visible' : 'hidden';
+  $('view').style.visibility = id === 'stage-ui' || (id === 'home' && app.bg) ? 'visible' : 'hidden';
+  if (id === 'home') bgStart(); else if (id !== 'stage-ui') bgStop();
   if (id !== 'stage-ui' && app.mode) { app.mode.close?.(); app.mode = null; }
   if (id === 'home') renderHome();
   if (id === 'mine') renderMine();
@@ -61,6 +62,7 @@ async function go(where) {
   if (where === 'editor-new') { const { openEditor } = await import('./editor.js'); openEditor(null); return; }
   if (where === 'trainer') { await ensureStage(); const { Trainer } = await import('./trainer.js'); startMode(new Trainer(app)); return; }
   if (where === 'decision') { await ensureStage(); const { Decision } = await import('./decision.js'); startMode(new Decision(app)); return; }
+  if (where === 'referee' || where === 'rulequiz') { await ensureStage(); const { Referee } = await import('./referee.js'); startMode(new Referee(app, { quiz: where === 'rulequiz' })); return; }
   if (where === 'game') { await ensureStage(); const { Game } = await import('./game.js'); startMode(new Game(app)); return; }
   if (where === 'quiz') { await ensureStage(); const { Quiz } = await import('./quiz.js'); startMode(new Quiz(app)); return; }
   if (where === 'library') renderLibrary();
@@ -70,9 +72,9 @@ app.go = go;
 
 // ---------------------------------------------------------------- 3D-Bühne
 let lastT = 0;
-export async function ensureStage() {
+export async function ensureStage(quiet) {
   if (app.stage) return app.stage;
-  $('loading').classList.add('on');
+  if (!quiet) $('loading').classList.add('on');
   await new Promise(r => setTimeout(r, 30));
   app.stage = new Stage($('view'), app.settings.quality);
   app.stage.setLabels(app.settings.labels);
@@ -87,15 +89,42 @@ app.ensureStage = ensureStage;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now;
+  if (app.screen === 'home' && app.bg && !app.exporting) { bgUpdate(dt); return; }
   if (app.screen !== 'stage-ui' || !app.mode || app.exporting) return;
   app.mode.update(dt);
   app.stage.render(dt);
 }
+// ---------------------------------------------------------------- Menü-Hintergrund
+function bgStart() {
+  if (!app.settings.menuBg || app.settings.quality === 'low' || app.bgStarting) return;
+  app.bgStarting = true;
+  setTimeout(async () => {
+    await ensureStage(true);
+    app.bgStarting = false;
+    if (app.screen !== 'home') return;
+    const pool = PLAYS.filter(p => p.cat !== 'sonder');
+    const play = pool[Math.floor(Math.random() * pool.length)];
+    const sim = compilePlay(play, ['6:0', '5:1', '3:2:1', '4:2'][Math.floor(Math.random() * 4)]);
+    app.bg = { tl: sim.tl, t: 0, az: -0.9 + Math.random() * 0.6 };
+    const st = app.stage; st.setTimeline(sim.tl, app.kits, {}); st.overlay.setVisible(false); st.setLabels(false);
+    st.rig.setMode('free'); Object.assign(st.rig.orbit, { az: app.bg.az, el: 0.32, r: 17 }); st.rig.orbit.target.set(13.5, 0.6, 0);
+    $('view').style.visibility = 'visible'; document.body.classList.add('bg3d');
+  }, 250);
+}
+function bgUpdate(dt) {
+  const b = app.bg, st = app.stage;
+  b.t += dt * 0.85; if (b.t > b.tl.duration + 0.5) { app.bg = null; bgStart(); return; }
+  b.az += dt * 0.05; st.rig.orbit.az = b.az;
+  st.update(Math.min(b.t, b.tl.duration)); st.render(dt);
+}
+function bgStop() { if (app.bg) { app.bg = null; app.stage?.setLabels(app.settings.labels); } document.body.classList.remove('bg3d'); }
+
 export function startMode(m) {
+  bgStop();
   if (app.mode && app.mode !== m) app.mode.close?.();
   app.mode = m;
   // Standard-Oberfläche
-  $('player-bar').hidden = true; $('trainer-bar').hidden = true; $('question').hidden = true; $('coach').classList.remove('hide'); $('score').hidden = true;
+  $('player-bar').hidden = true; $('trainer-bar').hidden = true; $('question').hidden = true; $('ref-bar').hidden = true; $('ref-stick').hidden = true; $('coach').classList.remove('hide'); $('score').hidden = true;
   $('sys-btn').hidden = false; $('more-btn').hidden = false; $('stage-sub').textContent = ''; clearSysRow();
   show('stage-ui');
   m.open();
@@ -231,7 +260,9 @@ export class Viewer {
   update(dt) {
     if (this.autoplay) { this.wait -= dt; if (this.wait <= 0) { this.autoplay = false; this.playing = true; this.syncPlay(); } }
     if (this.playing) {
-      this.t += dt * this.speed;
+      let sp = this.speed;
+      if (app.settings.slowShots) for (const s of this.tl.shots) { const a = s.t0 - 0.35, b = s.t1 + 0.15; if (this.t > a - 0.3 && this.t < b + 0.3) { const w = Math.min(1, (this.t - (a - 0.3)) / 0.3, ((b + 0.3) - this.t) / 0.3); sp *= 1 - 0.62 * Math.max(0, w); } }
+      this.t += dt * sp;
       if (this.t >= this.dur) { this.t = this.dur; this.playing = false; this.syncPlay(); }
     }
     app.stage.update(this.t);
@@ -293,11 +324,17 @@ function playCard(p, actions = '') {
   const lvl = p.level ? '●'.repeat(p.level) + '○'.repeat(3 - p.level) : '';
   return `<div class="card" data-play="${esc(p.id)}" role="button" tabindex="0">
     <div style="flex:1;min-width:0"><b>${esc(p.name)}</b><p>${esc(p.desc || (p.steps.length + ' Schritte'))}</p>
-    <div class="meta"><span class="tag">${esc(sysTag)}</span><span class="tag">${p.steps.length} Schritte</span>${lvl ? `<span class="tag" title="Schwierigkeit">${lvl}</span>` : ''}</div>${actions}</div></div>`;
+    <div class="meta"><span class="tag">${esc(sysTag)}</span><span class="tag">${p.steps.length} Schritte</span>${lvl ? `<span class="tag" title="Schwierigkeit">${lvl}</span>` : ''}${(p.tags || []).slice(0, 3).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>${actions}</div></div>`;
 }
+let libTag = 'Alle';
 function renderLibrary() {
-  const el = $('library-list');
-  el.innerHTML = CATEGORIES.map(c => `<div class="cat"><h3>${c.name}</h3><p>${c.desc}</p></div><div class="cards">${PLAYS.filter(p => p.cat === c.id).map(p => playCard(p)).join('')}</div>`).join('');
+  const el = $('library-list'), q = $('lib-search').value.trim();
+  $('lib-tags').innerHTML = TAG_LIST.map(t => `<button class="chip ${t === libTag ? 'on' : ''}" data-tag="${t}">${t}</button>`).join('');
+  $('lib-tags').onclick = (e) => { const b = e.target.closest('[data-tag]'); if (!b) return; libTag = b.dataset.tag; renderLibrary(); };
+  $('lib-search').oninput = () => renderLibrary();
+  const found = searchPlays(q, libTag);
+  $('lib-count').textContent = `${found.length} von ${PLAYS.length} Spielzügen`;
+  el.innerHTML = found.length ? CATEGORIES.map(c => { const list = found.filter(p => p.cat === c.id); return list.length ? `<div class="cat"><h3>${c.name}</h3><p>${c.desc}</p></div><div class="cards">${list.map(p => playCard(p)).join('')}</div>` : ''; }).join('') : '<p class="empty">Nichts gefunden. Anderes Stichwort probieren.</p>';
   el.onclick = (e) => { const c = e.target.closest('[data-play]'); if (c) openPlay(playById(c.dataset.play)); };
 }
 function renderMine() {
@@ -332,11 +369,48 @@ function renderSettings() {
   $('set-defpaths').checked = s.defPaths; $('set-defpaths').onchange = (e) => { s.defPaths = e.target.checked; store.saveSettings(); };
   $('set-labels').checked = s.labels; $('set-labels').onchange = (e) => { s.labels = e.target.checked; store.saveSettings(); };
   $('set-roles').checked = s.roles; $('set-roles').onchange = (e) => { s.roles = e.target.checked; store.saveSettings(); };
+  $('set-slow').checked = s.slowShots; $('set-slow').onchange = (e) => { s.slowShots = e.target.checked; store.saveSettings(); };
+  $('set-bg').checked = s.menuBg; $('set-bg').onchange = (e) => { s.menuBg = e.target.checked; store.saveSettings(); };
   $('set-cam').innerHTML = VIEWS.filter(v => !['player', 'eyes', 'gk', 'free'].includes(v.id)).map(v => `<option value="${v.id}" ${v.id === s.cam ? 'selected' : ''}>${v.name}</option>`).join('');
   $('set-cam').onchange = (e) => { s.cam = e.target.value; store.saveSettings(); };
-  const kitPrev = () => { const k = app.kits; $('kit-preview').innerHTML = [k.att, k.def, k.attGK, k.defGK].map(c => `<i style="background:#${c.shirt.toString(16).padStart(6, '0')}" title="${c.name}"></i>`).join(''); };
+  const kitPrev = () => { const k = app.kits; $('kit-preview').innerHTML = [k.att, k.def, k.attGK, k.defGK].map(c => `<i style="background:#${c.shirt.toString(16).padStart(6, '0')}" title="${esc(c.fullName || c.name)}"></i>`).join(''); };
   kitPrev();
-  $('set-kits').onclick = () => { app.kits = store.newKits(); kitPrev(); toast('Neue Trikots: ' + app.kits.att.name + ' gegen ' + app.kits.def.name); };
+  const opts = store.kitOptions();
+  for (const id of ['home', 'away']) {
+    const el = $('set-' + id); el.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}" ${s[id] === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    el.onchange = () => { s[id] = el.value; store.saveSettings(); app.kits = store.getKits(); kitPrev(); app.stage?.setBanners?.(app.kits); };
+  }
+  $('set-kits').onclick = () => { app.kits = store.newKits(); kitPrev(); toast('Trikots: ' + (app.kits.att.fullName || app.kits.att.name) + ' gegen ' + (app.kits.def.fullName || app.kits.def.name)); };
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  $('club-edit').innerHTML = store.getClubs().map(c => `<div class="clubrow" data-club="${c.id}">
+    <b>${esc(c.fullName)}</b>${c.placeholder ? '<small class="note"> – Farben bitte anpassen</small>' : ''}
+    <div class="row wrapr">
+      <label>Trikot <input type="color" data-f="shirt" value="${hex(c.shirt)}"></label>
+      <label>Hose <input type="color" data-f="shorts" value="${hex(c.shorts)}"></label>
+      <label>Akzent <input type="color" data-f="trim" value="${hex(c.trim)}"></label>
+      <button class="btn ghost" data-logo>🖼 Logo laden</button>${c.logo ? '<button class="btn ghost" data-nologo>✕ Logo</button>' : ''}
+      ${c.logo ? `<img src="${c.logo}" alt="" class="logo-prev">` : ''}
+    </div></div>`).join('');
+  $('club-edit').oninput = (e) => {
+    const inp = e.target.closest('input[type=color]'); if (!inp) return;
+    const id = e.target.closest('[data-club]').dataset.club;
+    store.saveClub(id, { [inp.dataset.f]: parseInt(inp.value.slice(1), 16) });
+    app.kits = store.getKits(); kitPrev(); app.stage?.setBanners?.(app.kits);
+  };
+  $('club-edit').onclick = (e) => {
+    const row = e.target.closest('[data-club]'); if (!row) return; const id = row.dataset.club;
+    if (e.target.closest('[data-nologo]')) { store.saveClub(id, { logo: null }); app.kits = store.getKits(); app.stage?.setBanners?.(app.kits); renderSettings(); return; }
+    if (!e.target.closest('[data-logo]')) return;
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+    f.onchange = async () => {
+      const file = f.files[0]; if (!file) return;
+      const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+      const c = document.createElement('canvas'), sc = Math.min(1, 256 / Math.max(img.width, img.height));
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      store.saveClub(id, { logo: c.toDataURL('image/png') }); app.kits = store.getKits(); app.stage?.setBanners?.(app.kits); toast('Logo gespeichert'); renderSettings();
+    };
+    f.click();
+  };
   $('set-export').onclick = () => {
     const b = store.exportAll(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'handball-spielzuege.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };

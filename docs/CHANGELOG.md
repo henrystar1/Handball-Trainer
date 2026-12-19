@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.4.0 – 19.12.2026
+- **Vereine:** HC Metter-Enz und SG BBM Bietigheim als auswählbare Trikots (Heim/Gast oder zufällig); Vereinsfarben und Namen änderbar unter Einstellungen → Trikots & Vereine
+- **Banner an den Hallenwänden** in Vereinsfarben mit Vereinsnamen; eigenes Logo kann als Bild hochgeladen werden (bleibt nur auf dem Gerät)
+- **29 Spielzüge + Spiegelungen = 53**, mit **Suche** und Schlagwort-Filtern (Kreuzen, Sperre, Kreis, Einlaufen, Außen, Stoßen, Täuschung, Kempa, Wurf, Sonderlage)
+- **Schiri-Simulator:** selbst als Feldschiedsrichter laufen (WASD/Pfeiltasten + Maus, auf Touch mit Joystick) und pfeifen: Schritte, Fuß, Kreis, 7 m, Stürmerfoul, Freiwurf, Tor – mit Auswertung (richtig/zu früh/übersehen), Erklärung, Stellungs-Tipp und Zeitlupen-Wiederholung
+- **Regel-Quiz:** Situation ansehen, dann entscheiden „Was pfeift der Schiri?“
+- **Menü** mit laufendem 3D-Spielzug im Hintergrund (abschaltbar; bei Grafik „Niedrig“ aus)
+- **Sprungwurf/Rückraumwurf:** Bogenspannung, Verwringung von Hüfte und Schulter, peitschender Abwurf; Würfe werden im Spielzug-Viewer automatisch in Zeitlupe gezeigt (abschaltbar)
+
 ## 0.3.1 – 19.12.2026
 - Angreifer laufen nicht mehr durch die Abwehr: Steht ein Abwehrspieler im Laufweg, endet der Weg vor ihm (Körperkontakt), Lücken bleiben passierbar
 - Abwehr steht bei Kontakt fest und lässt sich nicht wegschieben; ein herausgetretener Verteidiger weicht nicht mehr zurück, wenn der Ballführer auf ihn zuläuft

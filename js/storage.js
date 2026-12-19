@@ -1,23 +1,49 @@
 // Einstellungen + eigene Spielzüge im Gerätespeicher (localStorage), Teilen per Link
-import { pickKits, KIT_COLORS, GK_COLORS } from './config.js';
+import { pickKits, KIT_COLORS, GK_COLORS, CLUBS, hueOf, hueDist, lineColorOf } from './config.js';
 
-const K = { settings: 'hbt.settings', plays: 'hbt.plays', kits: 'hbt.kits' };
+const K = { settings: 'hbt.settings', plays: 'hbt.plays', kits: 'hbt.kits', clubs: 'hbt.clubs' };
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
 export const settings = Object.assign({
   quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high',
-  paths: true, defPaths: false, labels: true, roles: false, cam: 'tribune', speed: 1,
+  paths: true, defPaths: false, labels: true, roles: false, cam: 'tribune', speed: 1, home: 'random', away: 'random', slowShots: true, menuBg: true,
 }, read(K.settings, {}));
 export function saveSettings() { write(K.settings, settings); }
 
 // Trikots: pro Sitzung zufällig, aber gleichbleibend bis "neu würfeln"
+// ---------------------------------------------------------------- Vereine
+export function getClubs() {
+  const saved = read(K.clubs, {});
+  return CLUBS.map(c => { const o = { ...c, ...(saved[c.id] || {}) }; return clubKit(o); });
+}
+export function saveClub(id, patch) { const all = read(K.clubs, {}); all[id] = { ...(all[id] || {}), ...patch }; if (patch.shirt != null) all[id].placeholder = false; return write(K.clubs, all); }
+function clubKit(c) { return { ...c, name: c.short, fullName: c.name, line: lineColorOf(c.shirt), h: hueOf(c.shirt), club: c.id }; }
+/** Auswahl → Trikot: 'random', Vereins-ID oder Farbname */
+function kitFor(sel) {
+  if (!sel || sel === 'random') return null;
+  const c = getClubs().find(x => x.id === sel); if (c) return c;
+  return KIT_COLORS.find(k => k.name === sel) || null;
+}
+export function kitOptions() { return [['random', '🎲 Zufall'], ...getClubs().map(c => [c.id, '🏟 ' + c.fullName]), ...KIT_COLORS.map(k => [k.name, k.name])]; }
+
 export function getKits() {
+  const fixedA = kitFor(settings.home), fixedB = kitFor(settings.away);
+  if (fixedA || fixedB) return withGK(fixedA || null, fixedB || null);
   let k = null; try { k = sessionStorage.getItem(K.kits); } catch {}
   if (k) { try { const o = JSON.parse(k); return { att: KIT_COLORS[o[0]], def: KIT_COLORS[o[1]], attGK: GK_COLORS[o[2]], defGK: GK_COLORS[o[3]] }; } catch {} }
   return newKits();
 }
+function withGK(a, b) {
+  const base = pickKits();
+  if (!a) a = KIT_COLORS.find(k => hueDist(k.h, b.h) > 80 && !(k.h < 0 && b.h < 0)) || base.att;
+  if (!b) b = KIT_COLORS.find(k => k !== a && hueDist(k.h, a.h) > 80 && !(k.h < 0 && a.h < 0)) || base.def;
+  if (a.shirt === b.shirt) b = KIT_COLORS.find(k => hueDist(k.h, a.h) > 80) || base.def;
+  const gks = GK_COLORS.filter(g => hueDist(g.h, a.h) > 45 && hueDist(g.h, b.h) > 45);
+  return { att: a, def: b, attGK: gks[0] || GK_COLORS[0], defGK: gks[1] || GK_COLORS[3] };
+}
 export function newKits() {
+  if (kitFor(settings.home) || kitFor(settings.away)) return getKits();
   const kits = pickKits();
   try { sessionStorage.setItem(K.kits, JSON.stringify([KIT_COLORS.indexOf(kits.att), KIT_COLORS.indexOf(kits.def), GK_COLORS.indexOf(kits.attGK), GK_COLORS.indexOf(kits.defGK)])); } catch {}
   return kits;

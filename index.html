@@ -26,12 +26,14 @@
   <div class="wrap">
     <header class="hero">
       <div class="logo">🤾</div>
-      <div><h1>Handball Taktik</h1><p class="sub">Spielzüge &amp; Abwehr lernen – in 3D</p></div>
+      <div><h1>Handball Taktik</h1><p class="sub">Spielzüge, Abwehr &amp; Regeln lernen – in 3D</p></div>
     </header>
     <div class="tiles">
       <button class="tile big" data-go="library"><span class="ti">▶️</span><b>Spielzüge</b><small>Abspielen und aus jeder Perspektive ansehen</small></button>
       <button class="tile big" data-go="trainer"><span class="ti">🛡️</span><b>Abwehr-Trainer</b><small>Ball passen – die Abwehr verschiebt sich</small></button>
       <button class="tile big" data-go="game"><span class="ti">🏟️</span><b>Ganzes Spiel</b><small>Zwei Teams spielen mit Spielzügen, Kontern, Fouls und Toren</small></button>
+      <button class="tile" data-go="referee"><span class="ti">🟨</span><b>Schiri-Simulator</b><small>Selbst laufen und pfeifen – mit Erklärung</small></button>
+      <button class="tile" data-go="rulequiz"><span class="ti">📏</span><b>Regel-Quiz</b><small>Situation ansehen: Was pfeift der Schiri?</small></button>
       <button class="tile" data-go="decision"><span class="ti">🧠</span><b>Entscheidungen</b><small>Was würdest du tun?</small></button>
       <button class="tile" data-go="quiz"><span class="ti">❓</span><b>Quiz</b><small>Laufwege &amp; Abwehrregeln</small></button>
       <button class="tile" data-go="editor-new"><span class="ti">✏️</span><b>Spielzug zeichnen</b><small>Eigene Spielzüge erstellen</small></button>
@@ -48,6 +50,11 @@
 <!-- ============================================================ Spielzug-Liste -->
 <section id="library" class="screen page">
   <div class="bar"><button class="back" data-back>‹ Menü</button><h2>Spielzüge</h2><span></span></div>
+  <div class="wrap">
+    <div class="search"><span>🔎</span><input id="lib-search" type="search" placeholder="Spielzug suchen – z. B. Kreuzen, Sperre, Kempa, Außen …" autocomplete="off"></div>
+    <div class="tagrow" id="lib-tags"></div>
+    <p class="note" id="lib-count"></p>
+  </div>
   <div class="wrap" id="library-list"></div>
 </section>
 
@@ -99,6 +106,9 @@
       <button class="chip" id="tr-speed">1×</button>
     </div>
   </div>
+  <!-- Schiri -->
+  <div id="ref-bar" class="glass controls" hidden><div class="row wrapr refcalls" id="ref-calls"></div></div>
+  <div id="ref-stick" class="stick" hidden><i></i></div>
   <!-- Entscheidung / Quiz -->
   <div id="question" class="glass sheet" hidden>
     <div class="qhead"><span id="q-progress"></span><span id="q-score"></span></div>
@@ -156,9 +166,15 @@
     <label class="sw"><input type="checkbox" id="set-defpaths"><span>Laufwege der Abwehr anzeigen</span></label>
     <label class="sw"><input type="checkbox" id="set-labels" checked><span>Positionen über den Spielern</span></label>
     <label class="sw"><input type="checkbox" id="set-roles"><span>Aufgaben der Abwehr farbig markieren</span></label>
+    <label class="sw"><input type="checkbox" id="set-slow"><span>Würfe automatisch in Zeitlupe</span></label>
+    <label class="sw"><input type="checkbox" id="set-bg"><span>Spieler im Hintergrund des Menüs</span></label>
     <label class="row">Start-Perspektive <select id="set-cam"></select></label>
-    <h3>Trikots</h3>
+    <h3>Trikots &amp; Vereine</h3>
+    <label class="row">Heim / Angriff <select id="set-home"></select></label>
+    <label class="row">Gast / Abwehr <select id="set-away"></select></label>
     <div class="row"><span id="kit-preview" class="kits"></span><button class="btn ghost" id="set-kits">🎲 Neu würfeln</button></div>
+    <div id="club-edit"></div>
+    <p class="note">Vereinslogos: Die echten Logos sind geschützt und daher nicht eingebaut. Ihr könnt euer Logo als Bild laden – es erscheint dann auf den Bannern in der Halle (nur auf diesem Gerät).</p>
     <h3>Speicher</h3>
     <div class="row wrapr"><button class="btn ghost" id="set-export">⬇ Alle Spielzüge sichern (Datei)</button><button class="btn ghost" id="set-import">⬆ Datei laden</button><input type="file" id="set-file" accept=".json,application/json" hidden></div>
     <p class="note" id="storage-note"></p>

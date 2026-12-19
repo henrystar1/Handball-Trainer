@@ -77,10 +77,11 @@ export class Motion {
     const ts = throwSide === 0 ? 1 : -1; // Vorzeichen der Wurfseite in lokal X
 
     // ---------------- Aktionen ermitteln
-    let shot = null, pass = null, catchA = null, save = null, block = null, feint = null, foul = null, fouled = null, whistle = null, reach = null, pfeint = null, bfeint = null;
+    let foot = null, shot = null, pass = null, catchA = null, save = null, block = null, feint = null, foul = null, fouled = null, whistle = null, reach = null, pfeint = null, bfeint = null;
     for (const a of tl.actions[i]) {
       if (a.t0 > t + 0.5) continue;
       if (a.type === 'reach' && t >= a.t0 - 0.1 && t <= a.t1 + 0.25) reach = a;
+      else if (a.type === 'footblock' && t >= a.t0 - 0.1 && t <= a.t1 + 0.2) foot = a;
       else if (a.type === 'passfeint' && t >= a.t0 && t <= a.t1 + 0.15) pfeint = a;
       else if (a.type === 'bodyfeint' && t >= a.t0 && t <= a.t1 + 0.1) bfeint = a;
       else
@@ -263,7 +264,7 @@ export class Motion {
       else if (v === 'aufsetzer') { cock = V(ts * 0.3, 0.25, -0.32); rel = V(ts * 0.12, 0.05, 0.45); fol = V(-ts * 0.1, -0.35, 0.3); }
       else if (v === 'unterarm') { cock = V(ts * 0.55, -0.32, -0.3); rel = V(ts * 0.38, -0.38, 0.4); fol = V(-ts * 0.15, -0.3, 0.38); twistA = 0.95; twistB = -0.7; }
       else if (v === 'flieger') { cock = V(ts * 0.3, 0.38, -0.3); rel = V(ts * 0.12, 0.3, 0.48); fol = V(-ts * 0.15, -0.15, 0.35); twistA = 0.8; twistB = -0.6; }
-      else { cock = V(ts * 0.24, 0.36, -0.34); rel = V(ts * 0.1, 0.3, 0.45); fol = V(-ts * 0.12, -0.25, 0.35); }
+      else { cock = V(ts * 0.27, 0.42, -0.4); rel = V(ts * 0.1, 0.34, 0.48); fol = V(-ts * 0.16, -0.28, 0.36); }
       const p = V();
       if (t < tR) lerpV(p, V(ts * 0.12, -0.12, 0.3), cock, smooth(u0 * 1.15));
       else if (u1 < 0.3) lerpV(p, cock, rel, smooth(u1 / 0.3));
@@ -275,6 +276,15 @@ export class Motion {
       lerpV(other.pos, other.pos, V(-ts * 0.05, 0.05, 0.35).add(S[1 - throwSide]), after * 0.85);
       other.pole.set(-ts, -0.5, -0.5).normalize();
       const tw = t < tR ? ts * twistA * smooth(u0 * 1.2) : lerp(ts * twistA, ts * twistB, smooth(u1 * 1.6));
+      // Bogenspannung: beim Ausholen Oberkörper nach hinten gespannt, beim Abwurf peitschend nach vorn
+      if (['sprung', 'flieger', 'kempa', 'aufsetzer', 'stand', '7m'].includes(v)) {
+        const arch = t < tR ? -0.3 * smooth(u0 * 1.3) : lerp(-0.3, 0.32, smooth(Math.min(1, u1 * 2.2))) * (1 - ramp(u1, 0.6, 1) * 0.6);
+        C.pitch += arch * after; P.pitch += arch * 0.25 * after;
+        // Hüfte dreht vor der Schulter (Verwringung)
+        P.yaw += (t < tR ? ts * 0.18 * smooth(u0) : lerp(ts * 0.18, -ts * 0.3, smooth(u1 * 2))) * after;
+        // Handgelenk peitscht beim Abwurf
+        if (t >= tR && u1 < 0.4) hp.bend = lerp(-0.6, 0.9, u1 / 0.4);
+      }
       C.yaw += tw * after; P.yaw += tw * 0.35 * after;
       C.roll += -ts * 0.12 * after * (t < tR ? smooth(u0) : 1 - u1);
       if (v === 'fallwurf') { const fw = ramp(t, tR - 0.1, shot.land) * (1 - ramp(t, shot.land, shot.land + 0.45)); P.pitch += 0.4 * fw; C.pitch += 0.2 * fw; }
@@ -334,6 +344,15 @@ export class Motion {
       P.y -= 0.05 * w;
     }
 
+    // ---------------- Ball mit dem Fuß abwehren (Regelverstoß „Fuß“)
+    if (foot) {
+      const w = env(t, foot.t0 - 0.1, foot.t0 + 0.12, foot.t1, foot.t1 + 0.2);
+      toLocal(s, foot.p[0], foot.p[2], tmp);
+      const f = tmp[0] >= 0 ? 0 : 1;
+      pose.feet[f].pos.lerp(V(clamp(tmp[0], -0.6, 0.6), BODY.ankleH * h + 0.12, clamp(tmp[1], 0.15, 0.6)), w);
+      pose.feet[f].pitch = lerp(pose.feet[f].pitch, 0.3, w);
+      P.y -= 0.06 * w; P.roll += (f === 0 ? 1 : -1) * 0.12 * w;
+    }
     // ---------------- Abfangversuch: Arm zum Ball strecken
     if (reach) {
       const w = env(t, reach.t0 - 0.1, reach.t0 + 0.15, reach.t1, reach.t1 + 0.25);

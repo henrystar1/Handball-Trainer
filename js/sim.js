@@ -19,7 +19,7 @@ export class Timeline {
     this.actions = ents.map(() => []);
     this.ball = [];      // Segmente
     this.markers = [];   // Schritt-Anfänge {t, i, text}
-    this.passes = []; this.shots = []; this.screens = []; this.texts = [];
+    this.passes = []; this.shots = []; this.screens = []; this.texts = []; this.events = []; this.noDribble = [];
     this.idx = Object.fromEntries(ents.map((e, i) => [e.id, i]));
     this.end = 0;
   }
@@ -146,6 +146,7 @@ export class Sim {
     this.inBall = setup.inBall ?? true; this.offBall = setup.offBall ?? true;
     this.dyn = !!setup.dyn; this.allowSteal = !!setup.allowSteal; this.foulRate = setup.foulRate ?? 0.55;
     this.contactT = 0; this.contactDone = false; this.fake = null;
+    this.zoneWatch = -1; this.charger = -1; this.chargeDone = false; this.defZoneK = -1;
     // Ball
     const holderId = setup.ball || 'RM';
     this.holder = this.tl.idx[holderId] ?? this.att[0];
@@ -213,7 +214,7 @@ export class Sim {
       if (sc) { const d = this.defState[sc.defK].pinPos || [st[this.def[sc.defK]].x, st[this.def[sc.defK]].z]; pp[0] = d[0] - 0.42; pp[1] = d[1] + sc.side * 0.5; pv[0] = pv[1] = 0; }
       else if (this.offBall && this.idle(i, t)) { this.offBallTarget(i, t, bp, pp); pv[0] = pv[1] = 0; this.follow(i, pp, pv, 9, 4.5, 2.6); }
       else this.planPos(i, t + DT, pp, pv);
-      if (!(this.offBall && !sc && this.idle(i, t))) { if (!sc && E[i].role !== 'KM' && E[i].role !== 'KM2') this.blockPath(i, pp, pv); this.follow(i, pp, pv, SPEED.attAccel * 1.3, 7.3); }
+      if (!(this.offBall && !sc && this.idle(i, t))) { if (!sc && E[i].role !== 'KM' && E[i].role !== 'KM2' && i !== this.charger && i !== this.zoneWatch) this.blockPath(i, pp, pv); this.follow(i, pp, pv, SPEED.attAccel * 1.3, 7.3); }
       // Blickrichtung
       let fx, fz;
       const sp = Math.hypot(s.vx, s.vz);
@@ -292,6 +293,9 @@ export class Sim {
       g.stance = 0.4; g.lookX = bp[0]; g.lookZ = bp[1];
     }
     if (this.dyn && !this.result) this.dynamics(t);
+    if (this.zoneWatch >= 0 && !this.zoneSeen) { const a = st[this.zoneWatch]; if (a.air <= 0 && goalDist(a.x, a.z) < 5.95 && this.holder === this.zoneWatch) { this.zoneSeen = true; this.tl.events.push({ t, kind: 'kreis', pos: [a.x, a.z] }); } }
+    if (this.defZoneK >= 0 && !this.defZoneSeen) { const d = st[this.def[this.defZoneK]]; if (goalDist(d.x, d.z) < 5.9) { this.defZoneSeen = true; this.tl.events.push({ t, kind: '7m', pos: [d.x, d.z] }); } }
+    if (this.charger >= 0 && !this.chargeDone) { const a = st[this.charger], d = st[this.chargeDef]; if (Math.hypot(a.x - d.x, a.z - d.z) < 0.7) { this.chargeDone = true; this.tl.events.push({ t, kind: 'stuermer', pos: [d.x, d.z] }); this.tl.actions[this.chargeDef].push({ type: 'fouled', t0: t, t1: t + 1.0 }); this.defState[this.def.indexOf(this.chargeDef)].pinPos = [d.x - 0.6, d.z]; } }
     for (const i of this.refs) {
       const r = st[i], field = E[i].id === 'SR1';
       const tg = field ? [clamp(bp[0] - 7.5, -16, 11.5), clamp(bp[1] * 0.3 + 3.2, -4, 6.5)] : [clamp(bp[0] > 4 ? GOAL.x - 0.7 : bp[0] + 8, -6, GOAL.x - 0.7), -10.45];
@@ -323,6 +327,7 @@ export class Sim {
       let wa = 0.5;
       if (fa && fb) wa = 0.5; else if (fa) wa = 0; else if (fb) wa = 1;
       else if (ta === 'A' && tb === 'D') wa = 0.88; else if (ta === 'D' && tb === 'A') wa = 0.12;
+      if (i === this.charger || j === this.charger) wa = i === this.charger ? (fb ? 0.6 : 0.4) : (fa ? 0.4 : 0.6);
       const wb = 1 - wa;
       A.x -= nx * push * wa; A.z -= nz * push * wa; Bs.x += nx * push * wb; Bs.z += nz * push * wb;
       // Geschwindigkeit in Richtung des Gegenspielers wegnehmen (kein Durchschieben)
@@ -444,6 +449,22 @@ export class Sim {
     } else if (c.type === 'bodyfeint') {
       const i = this.holder; if (i < 0) return;
       this.tl.actions[i].push({ type: 'bodyfeint', t0: t, t1: t + 0.55, side: c.side || 1 });
+    } else if (c.type === 'enterZone') { // Regelverstoß: Angreifer läuft mit Ball in den Torraum
+      const i = idx[c.by]; if (i == null) return;
+      this.st[i].zoneT = 99; this.zoneWatch = i;
+      this.plans[i].push({ t0: t, dur: c.dur || 0.9, pts: [[this.st[i].x, this.st[i].z], c.to], len: polyLen([[this.st[i].x, this.st[i].z], c.to]), easeIn: false });
+    } else if (c.type === 'defZone') { // Regelverstoß: Abwehrspieler betritt den Torraum
+      let best = -1, bd = 1e9; this.def.forEach((di, k) => { const d = Math.hypot(this.st[di].x - c.near[0], this.st[di].z - c.near[1]); if (d < bd) { bd = d; best = k; } });
+      if (best < 0) return; const ds = this.defState[best], di = this.def[best];
+      ds.pinned = true; ds.pinPos = c.to; ds.pinFace = [c.to[0] - 3, c.to[1]]; this.st[di].zoneT = 99; this.defZoneK = best;
+    } else if (c.type === 'charge') { // Regelverstoß: Angreifer rennt in einen stehenden Abwehrspieler
+      const i = idx[c.by]; if (i == null) return;
+      let best = -1, bd = 1e9; this.def.forEach((di, k) => { const d = Math.hypot(this.st[di].x - c.near[0], this.st[di].z - c.near[1]); if (d < bd) { bd = d; best = k; } });
+      const ds = this.defState[best]; ds.pinned = true; ds.pinPos = c.near; ds.pinFace = [c.near[0] - 3, c.near[1]];
+      this.charger = i; this.chargeDef = this.def[best];
+      this.plans[i].push({ t0: t, dur: c.dur || 0.9, pts: [[this.st[i].x, this.st[i].z], c.to], len: polyLen([[this.st[i].x, this.st[i].z], c.to]), easeIn: false });
+    } else if (c.type === 'noDribble') { const i = idx[c.by]; if (i != null) this.tl.noDribble.push(i);
+    } else if (c.type === 'event') { this.tl.events.push({ t, kind: c.kind, pos: c.pos || this.ballXZ(t) });
     } else if (c.type === 'foul') { this.pending.push({ ...c, t });
     } else if (c.type === 'doFoul') {
       const h = this.holder; if (h < 0 || this.ents[h].team !== 'A' || this.result) return;
@@ -452,7 +473,8 @@ export class Sim {
       if (best < 0) return;
       this.tl.actions[best].push({ type: 'foul', t0: t, t1: t + 1.2, on: h });
       this.tl.actions[h].push({ type: 'fouled', t0: t, t1: t + 1.0 });
-      this.result = goalDist(a.x, a.z) < 7.4 && this.rand() < 0.6 ? '7m' : 'foul';
+      this.result = c.force7m ? '7m' : c.forceFree ? 'foul' : goalDist(a.x, a.z) < 7.4 && this.rand() < 0.6 ? '7m' : 'foul';
+      this.tl.events.push({ t, kind: this.result === '7m' ? '7m' : 'freiwurf', pos: [a.x, a.z] });
       this.foulPos = [a.x, a.z]; this.fouler = best;
       this.whistle(t + 0.2, this.result);
       for (const i of this.att) { const q = this.st[i]; this.plans[i].push({ t0: t, dur: 0.8, pts: [[q.x, q.z], [q.x + q.vx * 0.25, q.z + q.vz * 0.25]], len: 0.5 }); }
@@ -481,7 +503,7 @@ export class Sim {
     if (c.type === 'foul') {
       if (this.result) return true;
       if (this.holder < 0 || this.flight || this.windup || this.ents[this.holder].team !== 'A' || t - this.holdStart < 0.25) return t - c.t > 3;
-      this.exec({ type: 'doFoul' }, t); return true;
+      this.exec({ type: 'doFoul', force7m: c.force7m, forceFree: c.forceFree }, t); return true;
     }
     if (c.type === 'shot') {
       const by = c.by != null ? idx[c.by] : this.holder;
@@ -536,6 +558,21 @@ export class Sim {
     const to3 = [p[0] + (from3[0] - p[0]) / (d || 1) * 0.35, high ? 2.45 : 1.3, p[1] + (from3[2] - p[1]) / (d || 1) * 0.35];
     const seg = { type: 'flight', kind: 'pass', t0: t, t1: t + T, from: from3, to: to3, arc: c.lob ? (high ? 1.6 : 2.2) : 0.12 + d * 0.025, who: from, toWho: to };
     if (c.bounce) { seg.bounce = { u: 0.55, p: [lerp(from3[0], to3[0], 0.55), lerp(from3[2], to3[2], 0.55)] }; seg.arc1 = 0.05; seg.arc2 = 0.2; }
+    // Regelverstoß „Fuß“: Ball prallt vom Fuß eines Abwehrspielers ab
+    if (c.foot) {
+      let bd = 1e9, fd = -1; for (const di of this.def) { const D = this.st[di]; const ax = to3[0] - from3[0], az = to3[2] - from3[2], L2 = ax * ax + az * az || 1; const u = clamp(((D.x - from3[0]) * ax + (D.z - from3[2]) * az) / L2, 0.2, 0.85); const dd = Math.hypot(D.x - (from3[0] + ax * u), D.z - (from3[2] + az * u)); if (dd < bd) { bd = dd; fd = di; } }
+      const D = this.st[fd], fp = [D.x - 0.25, 0.12, D.z];
+      const T2 = Math.hypot(fp[0] - from3[0], fp[2] - from3[2]) / SPEED.pass + 0.05;
+      const sg = { type: 'flight', kind: 'pass', t0: t, t1: t + T2, from: from3, to: fp, arc: 0.05, who: from };
+      this.tl.ball.push(sg); this.tl.actions[fd].push({ type: 'footblock', t0: t + T2 - 0.3, t1: t + T2 + 0.35, p: fp });
+      const away = [fp[0] - 2.2, 0.093, fp[2] + 2.0 * (Math.sign(fp[2] || 1))];
+      this.tl.ball.push({ type: 'flight', kind: 'rebound', t0: t + T2, t1: t + T2 + 0.7, from: fp, to: away, arc: 0.35 }, { type: 'dead', t0: t + T2 + 0.7 });
+      this.tl.events.push({ t: t + T2, kind: 'fuss', pos: [fp[0], fp[2]] });
+      this.flight = null; this.holder = -1; this.windup = null; this.result = 'fuss';
+      this.cmds = this.cmds.filter(x => x.type === 'end'); this.pending = [];
+      this.endAt = Math.min(this.endAt, t + T2 + 1.6);
+      return;
+    }
     // Abwehr versucht den Pass abzufangen
     let steal = -1;
     if (!seg.bounce) for (const di of this.def) {
@@ -801,6 +838,7 @@ export class Sim {
       const s2 = { type: 'flight', kind: 'drop', t0: t + 0.12, t1: t + 0.7, from: net, to: [GOAL.x + 0.55, 0.093, p[2] * 0.9], arc: 0.05 };
       this.tl.ball.push(s1, s2);
       this.result = 'goal';
+      this.tl.events.push({ t, kind: 'tor', pos: [GOAL.x, p[2]] });
       this.whistle(t + 0.15, 'goal');
     } else {
       const p = seg.to;

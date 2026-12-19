@@ -90,7 +90,9 @@ export class Stage {
     this.overlay.build(tl, kits, opts);
     this.setLabels(this.labels);
     this.buildDecor(kits, opts.benchKits);
+    this.setBanners(opts.benchKits ? { att: opts.benchKits[0], def: opts.benchKits[1] } : kits);
   }
+  setBanners(kits) { this.hall.banners.set(kits); }
   setMirror(m) { this.mirror = m; this.dyn.rotation.y = m ? Math.PI : 0; this.dyn.updateMatrixWorld(true); }
   refKit(kits) { const a = kits.att.h, b = kits.def.h; return (a <= -2 || b <= -2 || a === -1 && b === -1) ? REF_KITS[1] : REF_KITS[0]; }
   setLabels(v) { this.labels = v; for (const p of this.people) if (p.label) p.label.visible = v && !(p.ent?.ref); }
@@ -168,7 +170,7 @@ export class Stage {
       if (prev && prev.type === 'flight' && bl < 1) { const pw = this.W(prev.to[0], prev.to[2]); b.set(lerp(pw[0], b.x, bl), lerp(prev.to[1], b.y, bl), lerp(pw[1], b.z, bl)); }
       // Prellen beim schnellen Laufen
       const s = P.state;
-      if (s.spd > 3.4 && (P.pose.ballMode === 'one' || P.pose.ballOne > 0.9) && t - seg.t0 > 0.5) {
+      if (s.spd > 3.4 && !tl.noDribble.includes(seg.who) && (P.pose.ballMode === 'one' || P.pose.ballOne > 0.9) && t - seg.t0 > 0.5) {
         const ph = ((t - seg.t0) / 0.5) % 1, y = Math.abs(Math.cos(ph * Math.PI));
         const m = this.mirror ? -1 : 1;
         b.y = BALL_R + (b.y - BALL_R) * y; b.x += m * s.vx * 0.06 * (1 - y); b.z += m * s.vz * 0.06 * (1 - y);

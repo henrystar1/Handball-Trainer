@@ -82,6 +82,13 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Körper- und Passtäuschungen zeigen, wie die Abwehr aushelfen muss
 - Tribüne mit Publikum
 
+## Absprachen 5. Runde
+- Vereine HCME (HC Metter-Enz) und SG BBM Bietigheim: Trikots auswählbar, Banner an den Wänden. Echte Vereinslogos werden nicht nachgebaut (geschützt); stattdessen Banner mit Name in Vereinsfarben und optional ein selbst hochgeladenes Logo (nur lokal gespeichert). HCME-Farben sind Platzhalter (Rot/Schwarz) und können in den Einstellungen angepasst werden.
+- Viel mehr Spielzüge, durchsuchbar (Text + Schlagworte).
+- Schiri-Simulator: frei laufen, pfeifen, Auswertung mit Erklärung bei falscher Entscheidung. Regel-Quiz (Idee 9) mit festen Kameras.
+- Menü einladender mit Spielern im Hintergrund.
+- Sprungwurf/Rückraumwurf mit besserer Animation, Würfe in Zeitlupe.
+
 ## Offene Punkte / Ideen
 - Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen

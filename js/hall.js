@@ -111,7 +111,8 @@ export function buildHall(scene, q) {
   scene.add(sun, sun.target);
   if (q.lights) { const fill = new THREE.PointLight(0xfff0dd, 60, 40, 1.4); fill.position.set(0, H - 1.2, 0); scene.add(fill); }
   const crowd = buildStand(hall, q, hz);
-  return { group: hall, floor, goals, sun, ceiling, scoreboard, crowd };
+  const banners = buildBanners(hall, hx, hz);
+  return { group: hall, floor, goals, sun, ceiling, scoreboard, crowd, banners };
 }
 
 /** Handballtor 3 x 2 m, rot-weiß, mit Netz. side=+1 → Tor bei x=+20 (Öffnung zeigt nach -x) */
@@ -152,6 +153,47 @@ function makeGoal(side, q) {
   if (side < 0) g.rotation.y = Math.PI;
   g.userData.net = { hb, h, d };
   return g;
+}
+
+/** Wandbanner mit Vereinsnamen (und ggf. selbst geladenem Logo) */
+function buildBanners(hall, hx, hz) {
+  const spots = [
+    { pos: [-7.5, 3.45, hz - 0.02], rot: Math.PI, w: 6.2, team: 0 }, { pos: [7.5, 3.45, hz - 0.02], rot: Math.PI, w: 6.2, team: 1 },
+    { pos: [-hx + 0.02, 3.35, 0], rot: Math.PI / 2, w: 7.5, team: 0 }, { pos: [hx - 0.02, 3.35, 0], rot: -Math.PI / 2, w: 7.5, team: 1 },
+  ];
+  const meshes = spots.map(sp => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 / sp.w * 1.0);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(sp.w, 1.0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+    m.position.set(...sp.pos); m.rotation.y = sp.rot; hall.add(m);
+    return { m, c, tex, sp };
+  });
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  let sig = '';
+  return {
+    set(kits) {
+      const teams = [kits.att, kits.def];
+      const s2 = teams.map(k => (k.club || k.name) + k.shirt + k.trim + (k.logo ? k.logo.length : 0)).join('|');
+      if (s2 === sig) return; sig = s2;
+      for (const B of meshes) {
+        const k = teams[B.sp.team], x = B.c.getContext('2d'), W = B.c.width, H = B.c.height;
+        const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, hex(k.shirt)); g.addColorStop(1, hex(k.shorts ?? k.shirt));
+        x.fillStyle = g; x.fillRect(0, 0, W, H);
+        x.fillStyle = hex(k.trim); x.fillRect(0, 0, W, H * 0.07); x.fillRect(0, H * 0.93, W, H * 0.07);
+        const name = (k.fullName || 'Handball Trainer').toUpperCase();
+        const draw = (img) => {
+          let tx = W / 2;
+          if (img) { const ih = H * 0.72, iw = img.width / img.height * ih; x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(H * 0.12, H * 0.1, iw + H * 0.08, H * 0.8, 12); x.fill(); x.drawImage(img, H * 0.16, H * 0.14, iw, ih); tx = W / 2 + (iw + H * 0.2) / 2; }
+          const light = ((k.shirt >> 16 & 255) * 0.3 + (k.shirt >> 8 & 255) * 0.59 + (k.shirt & 255) * 0.11) > 150;
+          x.fillStyle = light ? '#15181d' : '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+          let fs = H * 0.42; x.font = `800 ${fs}px system-ui, sans-serif`;
+          while (x.measureText(name).width > W - (img ? H * 1.6 : H * 0.6) && fs > 20) { fs -= 4; x.font = `800 ${fs}px system-ui, sans-serif`; }
+          x.fillText(name, tx, H * 0.53); B.tex.needsUpdate = true;
+        };
+        if (k.logo) { const im = new Image(); im.onload = () => draw(im); im.src = k.logo; } else draw(null);
+      }
+    },
+  };
 }
 
 /** Tribüne (Empore über den Geräteraumtoren) mit Zuschauern als Instanzen */

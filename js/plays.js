@@ -192,4 +192,187 @@ export const PLAYS = [
   },
 ];
 
+
+// ---------------------------------------------------------------- Weitere Spielzüge
+PLAYS.push(
+  {
+    id: 'kreuzen_aussen', name: 'Kreuzen Außen – Rückraum', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Kreuzen', 'Außen'],
+    desc: 'RL zieht diagonal Richtung Außen, der Linksaußen kreuzt hinter ihm in den Rückraum und bekommt den Ball in die Lücke.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.1, text: 'Pass auf RL, der diagonal Richtung Außen zieht. LA startet hinter ihm nach innen.', pass: { to: 'RL', at: 0.05 }, moves: { RL: { path: [[12.0, -6.8]], delay: 0.2 }, LA: { path: [[15.8, -7.6], [11.6, -4.4]], delay: 0.3 } } },
+      { dur: 0.9, text: 'Kreuzpass: RL legt den Ball kurz für LA ab und läuft weiter nach außen.', pass: { to: 'LA', at: 0.3 }, moves: { RL: [[15.2, -7.8]] } },
+      { dur: 0.8, text: 'LA greift die Lücke zwischen Halb- und Innenverteidiger an und wirft.', moves: { LA: [[12.7, -3.5]] }, shot: { at: 0.55 } },
+    ],
+  },
+  {
+    id: 'einlaufen_rl', name: 'Rückraum läuft zum 2. Kreis ein', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Kreis', 'Einlaufen'],
+    desc: 'RL läuft als zweiter Kreisläufer ein, LA rückt auf die Rückraumposition nach. Zwei Kreisläufer binden die Innenblocker.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.2, text: 'RL läuft zum Kreis ein, LA rückt in den Rückraum nach, KM weicht nach rechts aus.', moves: { RL: [[12.4, -4.0], [14.0, -2.5]], LA: [[14.6, -7.4], [11.2, -5.3]], KM: [[14.0, 1.9]] } },
+      { dur: 1.0, text: 'Pass auf RR, der stößt und die rechte Abwehrseite bindet.', pass: { to: 'RR', at: 0.1 }, moves: { RR: [[11.9, 4.5]] } },
+      { dur: 1.0, text: 'Rückpass auf RM, der in die Mitte stößt.', pass: { to: 'RM', at: 0.1 }, moves: { RM: [[11.8, -0.4]], RR: { path: [[10.8, 5.2]], delay: 0.4 } } },
+      { dur: 0.9, text: 'Bodenpass auf den eingelaufenen RL am Kreis.', pass: { to: 'RL', at: 0.25, bounce: true } },
+      { dur: 0.7, text: 'Abschluss vom Kreis.', shot: { at: 0.1 } },
+    ],
+  },
+  {
+    id: 'doppelpass_km', name: 'Doppelpass mit dem Kreis', cat: 'ausloese', sys: '6:0', level: 1, tags: ['Kreis', 'Doppelpass'],
+    desc: 'RM spielt den Kreisläufer an und bekommt den Ball sofort zurück – die Abwehr ist auf den Kreis fixiert, RM ist frei.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 0.9, text: 'RM geht an und spielt den Kreisläufer mit einem Bodenpass an.', moves: { RM: [[10.9, 0.1]] }, pass: { to: 'KM', at: 0.45, bounce: true } },
+      { dur: 0.9, text: 'Die Abwehr zieht zum Kreis – der KM spielt sofort zurück, RM läuft in den Ball.', pass: { to: 'RM', at: 0.25 }, moves: { RM: [[12.2, 0.5]] } },
+      { dur: 0.7, text: 'RM wirft aus der Lücke.', shot: { at: 0.25 } },
+    ],
+  },
+  {
+    id: 'mittelsperre', name: 'Sperre in der Mitte', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Sperre', 'Kreis'],
+    desc: 'Der Kreisläufer sperrt den Innenverteidiger, RM zieht eng an der Sperre vorbei durch die Mitte.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.1, text: 'Der Kreisläufer stellt die Sperre gegen den linken Innenverteidiger.', screens: [{ by: 'KM', on: [13.8, -1.5], side: 1 }], moves: { RM: [[10.6, 0.3]] } },
+      { dur: 1.0, text: 'RM zieht eng an der Sperre vorbei – der Innenverteidiger kommt nicht heraus.', moves: { RM: [[11.6, 0.0], [12.6, -0.6]] } },
+      { dur: 0.7, text: 'Wurf aus der Mitte.', shot: { at: 0.1 } },
+    ],
+  },
+  {
+    id: 'rueckpass', name: 'Stoßen und Rückpass', cat: 'ausloese', sys: '6:0', level: 1, tags: ['Stoßen', 'Rückraum'],
+    desc: 'RL stößt und bindet zwei Abwehrspieler. RM läuft hinter ihm nach und bekommt den Rückpass für einen Wurf aus dem Rückraum.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.0, text: 'Pass auf RL, der zwischen Halb- und Innenverteidiger stößt.', pass: { to: 'RL', at: 0.05 }, moves: { RL: { path: [[12.0, -4.0]], delay: 0.2 } } },
+      { dur: 1.0, text: 'RM läuft hinter RL nach, Rückpass in den Lauf.', moves: { RM: [[10.2, -2.0]], RL: { path: [[10.8, -5.0]], delay: 0.5 } }, pass: { to: 'RM', at: 0.4 } },
+      { dur: 0.8, text: 'Sprungwurf aus dem Rückraum.', moves: { RM: [[10.9, -2.2]] }, shot: { at: 0.5 } },
+    ],
+  },
+  {
+    id: 'rueckraumwurf', name: 'Rückraumwurf über den Block', cat: 'ausloese', sys: '6:0', level: 1, tags: ['Wurf', 'Rückraum', 'Block'],
+    desc: 'RR nimmt Anlauf und wirft aus 9–10 m im Sprung über den Block der Abwehr.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.0, text: 'Pass auf RR.', pass: { to: 'RR', at: 0.05 } },
+      { dur: 1.0, text: 'Drei Schritte Anlauf, Absprung vor der 9-m-Linie – die Abwehr springt zum Block.', moves: { RR: [[10.4, 4.6]] }, shot: { at: 0.62, type: 'sprung' } },
+    ],
+  },
+  {
+    id: 'unterarmwurf', name: 'Unterarmwurf am Block vorbei', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Wurf', 'Rückraum', 'Block'],
+    desc: 'RL täuscht den hohen Wurf an und wirft dann von unten seitlich am Block vorbei.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.0, text: 'Pass auf RL.', pass: { to: 'RL', at: 0.05 } },
+      { dur: 1.0, text: 'Unterarmwurf: Der Ball kommt flach von der Seite – am hohen Block vorbei.', moves: { RL: [[10.6, -4.6]] }, shot: { at: 0.58, type: 'unterarm' } },
+    ],
+  },
+  {
+    id: 'aussensperre', name: 'Sperre für den Außen', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Sperre', 'Außen'],
+    desc: 'Der Kreisläufer sperrt den Außenverteidiger von innen, der Linksaußen zieht nach innen in den besseren Wurfwinkel.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.2, text: 'Pass auf RL, der Kreisläufer läuft zum Außenverteidiger und sperrt ihn von innen.', pass: { to: 'RL', at: 0.05 }, screens: [{ by: 'KM', on: [17.4, -7.0], side: 1 }] },
+      { dur: 1.0, text: 'RL spielt den Linksaußen an.', pass: { to: 'LA', at: 0.15 } },
+      { dur: 0.9, text: 'LA zieht nach innen in den freien Raum und springt in den Kreis.', moves: { LA: [[17.0, -6.0], [16.0, -5.1]] }, shot: { at: 0.6 } },
+    ],
+  },
+  {
+    id: 'durchbruch_rm', name: '1 gegen 1 durch die Mitte', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Täuschung', '1 gegen 1'],
+    desc: 'RM täuscht nach rechts an und bricht links am Innenverteidiger vorbei durch.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 0.9, text: 'RM geht mit Tempo auf die Abwehr zu.', moves: { RM: [[10.9, 0.2]] } },
+      { dur: 0.8, text: 'Körpertäuschung nach rechts …', bodyfeint: { at: 0.0, side: 1 }, moves: { RM: [[11.6, 0.9]] } },
+      { dur: 0.8, text: '… und schneller Antritt links vorbei.', moves: { RM: [[12.6, -0.8]] } },
+      { dur: 0.7, text: 'Sprungwurf in den Kreis.', shot: { at: 0.05 } },
+    ],
+  },
+  {
+    id: 'kempa_rr', name: 'Kempa Rückraum – Außen', cat: 'ausloese', sys: '6:0', level: 3, tags: ['Kempa', 'Außen'],
+    desc: 'RR lupft den Ball über den Torraum, der Rechtsaußen springt erst ab, als der Ball schon in der Luft ist.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.0, text: 'Pass auf RR, der Richtung 9 m stößt.', pass: { to: 'RR', at: 0 }, moves: { RR: [[11.9, 4.4]] } },
+      { dur: 1.5, text: 'RR lupft den Ball, RA läuft an und springt von außen in den Torraum.', pass: { to: 'RA', at: 0.05, lob: true, kempa: true }, moves: { RA: { path: [[18.9, 8.7], [18.0, 8.0], [16.95, 7.15]], delay: 0.22, dur: 0.6 } } },
+    ],
+  },
+  {
+    id: 'kreuzen_fake', name: 'Angetäuschtes Kreuzen', cat: 'ausloese', sys: '6:0', level: 3, tags: ['Kreuzen', 'Täuschung'],
+    desc: 'RM und RL beginnen ein Kreuzen. RM täuscht den Pass an, die Abwehr übergibt – RM geht selbst durch.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.0, text: 'RM stößt diagonal, RL läuft hinter ihm durch – alles sieht nach Kreuzen aus.', moves: { RM: [[11.4, -1.8]], RL: { path: [[10.4, -3.2], [11.0, -1.2]], delay: 0.3 } } },
+      { dur: 0.8, text: 'Passtäuschung auf RL: Die Abwehr übergibt und orientiert sich zu RL.', passfeint: { to: 'RL', at: 0.05 } },
+      { dur: 0.9, text: 'RM behält den Ball und zieht selbst durch die Lücke.', moves: { RM: [[12.6, -2.4]] } },
+      { dur: 0.7, text: 'Abschluss.', shot: { at: 0.05 } },
+    ],
+  },
+  {
+    id: 'bodenpass_km', name: 'Absetzen und Bodenpass', cat: 'ausloese', sys: '6:0', level: 1, tags: ['Kreis'],
+    desc: 'RL stößt in die Lücke, der Kreisläufer setzt sich ab und bekommt einen Bodenpass am Abwehrspieler vorbei.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.0, text: 'Pass auf RL, der Richtung Mitte stößt. Der Kreisläufer setzt sich zur Ballseite ab.', pass: { to: 'RL', at: 0.05 }, moves: { RL: { path: [[11.9, -3.0]], delay: 0.2 }, KM: [[14.05, -2.0]] } },
+      { dur: 0.8, text: 'Bodenpass am Abwehrspieler vorbei an den Kreis.', pass: { to: 'KM', at: 0.3, bounce: true } },
+      { dur: 0.7, text: 'Abschluss vom Kreis.', shot: { at: 0.1 } },
+    ],
+  },
+  {
+    id: 'rm_kreis', name: 'RM läuft zum 2. Kreis ein', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Kreis', 'Einlaufen'],
+    desc: 'RM gibt den Ball ab und läuft als zweiter Kreisläufer ein. RR stößt und spielt ihn am Kreis an.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.1, text: 'RM passt auf RL und läuft sofort zum Kreis ein. KM weicht nach rechts aus.', pass: { to: 'RL', at: 0.05 }, moves: { RM: { path: [[12.3, -0.4], [13.95, -0.9]], delay: 0.25 }, KM: [[14.0, 2.5]], RL: { path: [[10.4, -3.0]], delay: 0.3 } } },
+      { dur: 1.0, text: 'RL spielt quer auf RR.', pass: { to: 'RR', at: 0.1 } },
+      { dur: 1.0, text: 'RR stößt und spielt den eingelaufenen RM am Kreis an.', moves: { RR: [[12.0, 4.0]] }, pass: { to: 'RM', at: 0.55, bounce: true } },
+      { dur: 0.7, text: 'Abschluss vom Kreis.', shot: { at: 0.1 } },
+    ],
+  },
+);
+// Tags der bisherigen Spielzüge
+const TAGS = { jugo: ['Sperre', 'Außen', 'Verlagern'], kreuzen: ['Kreuzen'], sperre: ['Sperre', 'Kreis'], einlaufen: ['Einlaufen', 'Kreis', 'Außen'], stossen: ['Stoßen', 'Außen'], kempa: ['Kempa', 'Außen'], koerper: ['Täuschung', '1 gegen 1'], passtaeuschung: ['Täuschung'], parallel: ['Stoßen'], ueberzahl: ['Überzahl'], unterzahl: ['Unterzahl'], siebengegensechs: ['7 gegen 6', 'Kreis'], freiwurf: ['Freiwurf'], siebenmeter: ['7 m'], welle1: ['Gegenstoß', 'Konter'], welle2: ['Gegenstoß', 'Konter'] };
+for (const p of PLAYS) if (!p.tags) p.tags = TAGS[p.id] || [];
+
+// ---------------------------------------------------------------- Gespiegelte Varianten (andere Seite)
+const SWAP = { LA: 'RA', RA: 'LA', RL: 'RR', RR: 'RL', HL: 'HR', HR: 'HL', IL: 'IR', IR: 'IL', AL: 'AR', AR: 'AL', VL: 'VR', VR: 'VL' };
+const R = (id) => SWAP[id] && !['HL', 'HR', 'IL', 'IR', 'AL', 'AR', 'VL', 'VR'].includes(id) ? SWAP[id] : id;
+const mz = (p) => [p[0], -p[1]];
+function swapText(t) {
+  if (!t) return t;
+  return t.replace(/\b(LA|RA|RL|RR|HL|HR|IL|IR|AL|AR|VL|VR)\b|Linksaußen|Rechtsaußen|links|rechts|Links|Rechts|linken|rechten/g, (m) => SWAP[m] || ({ Linksaußen: 'Rechtsaußen', Rechtsaußen: 'Linksaußen', links: 'rechts', rechts: 'links', Links: 'Rechts', Rechts: 'Links', linken: 'rechten', rechten: 'linken' })[m] || m);
+}
+export function mirrorPlay(p) {
+  const q = JSON.parse(JSON.stringify(p));
+  q.id = p.id + '_m'; q.mirrorOf = p.id;
+  q.name = swapText(p.name); if (q.name === p.name) q.name = p.name + ' (andere Seite)';
+  q.desc = swapText(p.desc);
+  q.setup.att = Object.fromEntries(Object.entries(p.setup.att).map(([k, v]) => [R(k), mz(v)]));
+  if (q.setup.ball) q.setup.ball = R(p.setup.ball);
+  if (q.setup.defPos) q.setup.defPos = p.setup.defPos.map(mz).reverse();
+  q.steps = p.steps.map(s0 => {
+    const s = JSON.parse(JSON.stringify(s0));
+    s.text = swapText(s0.text);
+    if (s0.moves) s.moves = Object.fromEntries(Object.entries(s0.moves).map(([k, m]) => [R(k), Array.isArray(m) ? m.map(mz) : { ...m, path: m.path.map(mz) }]));
+    if (s0.pass) s.pass = [].concat(s0.pass).map(x => ({ ...x, to: R(x.to), from: x.from ? R(x.from) : undefined }));
+    if (s0.screens) s.screens = s0.screens.map(x => ({ ...x, by: R(x.by), on: mz(x.on), side: x.side ? -x.side : x.side }));
+    if (s0.shot?.by) s.shot.by = R(s0.shot.by);
+    if (s0.kempa) s.kempa = { ...s0.kempa, by: R(s0.kempa.by) };
+    if (s0.feint) s.feint = { ...s0.feint, side: -(s0.feint.side || 1) };
+    if (s0.bodyfeint) s.bodyfeint = { ...s0.bodyfeint, side: -(s0.bodyfeint.side || 1) };
+    if (s0.passfeint) s.passfeint = { ...s0.passfeint, to: R(s0.passfeint.to) };
+    return s;
+  });
+  return q;
+}
+for (const p of PLAYS.filter(p => p.cat === 'ausloese' || p.cat === 'gegenstoss').slice()) PLAYS.push(mirrorPlay(p));
+
 export const playById = (id) => PLAYS.find(p => p.id === id);
+/** Suche über Name, Beschreibung, Stichworte */
+export function searchPlays(q, tag) {
+  const words = (q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  return PLAYS.filter(p => {
+    if (tag && tag !== 'Alle' && !(p.tags || []).includes(tag) && !(tag === 'Sonderlage' && p.cat === 'sonder') && !(tag === 'Gegenstoß' && p.cat === 'gegenstoss')) return false;
+    const hay = (p.name + ' ' + p.desc + ' ' + (p.tags || []).join(' ') + ' ' + p.sys).toLowerCase();
+    return words.every(w => hay.includes(w));
+  });
+}
+export const TAG_LIST = ['Alle', 'Kreuzen', 'Sperre', 'Kreis', 'Einlaufen', 'Außen', 'Stoßen', 'Täuschung', 'Kempa', 'Wurf', 'Sonderlage', 'Gegenstoß'];

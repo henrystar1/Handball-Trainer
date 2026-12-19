@@ -47,6 +47,25 @@ export const KIT_COLORS = [
   { name: 'Lila', shirt: 0x6a2fb0, shorts: 0x221338, trim: 0xffffff, line: '#a66bff', h: 270 },
   { name: 'Türkis', shirt: 0x0f9aa6, shorts: 0x0c2a33, trim: 0xffffff, line: '#3fe0ec', h: 185 },
 ];
+// Vereine (Farben in den Einstellungen anpassbar, eigenes Logo ladbar)
+export const CLUBS = [
+  { id: 'hcme', name: 'HC Metter-Enz', short: 'HCME', shirt: 0xc8202b, shorts: 0x1a1a1f, trim: 0xffffff, line: '#ff4d58', placeholder: true },
+  { id: 'sgbbm', name: 'SG BBM Bietigheim', short: 'SG BBM', shirt: 0x1b2a5c, shorts: 0x1b2a5c, trim: 0xffffff, line: '#5b8cff' },
+];
+/** Farbton (0–360) eines Farbwerts, -1 für sehr helle/dunkle/graue Farben */
+export function hueOf(hex) {
+  const r = (hex >> 16 & 255) / 255, g = (hex >> 8 & 255) / 255, b = (hex & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (d < 0.18) return mx > 0.7 ? -1 : -2;
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+export function lineColorOf(hex) {
+  const c = [hex >> 16 & 255, hex >> 8 & 255, hex & 255];
+  const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  const k = l < 90 ? 1.9 : 1.15;
+  return '#' + c.map(v => Math.min(255, Math.round(v * k + (l < 40 ? 60 : 0))).toString(16).padStart(2, '0')).join('');
+}
 export const REF_KITS = [
   { name: 'Schiri', shirt: 0x2b2f36, shorts: 0x15171b, trim: 0xf5d90a, line: '#d8dde6', h: -5 },
   { name: 'Schiri', shirt: 0x14b8a6, shorts: 0x15171b, trim: 0x15171b, line: '#5eead4', h: 172 },
@@ -64,6 +83,7 @@ function hueDist(a, b) {
 }
 
 /** Wählt zufällig zwei gut unterscheidbare Trikots + zwei Torwarttrikots */
+export { hueDist };
 export function pickKits(rand = Math.random) {
   const att = KIT_COLORS[Math.floor(rand() * KIT_COLORS.length)];
   const options = KIT_COLORS.filter(k => k !== att && hueDist(k.h, att.h) > 70 && !(att.h <= -1 && k.h <= -1 && Math.abs(att.h - k.h) < 1));

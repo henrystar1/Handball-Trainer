@@ -46,6 +46,7 @@ export class CameraRig {
     let k = instant || this.snap ? 1 : 1 - Math.exp(-dt * 5.5);
     const D = ctx.attackDir || 1;
     switch (this.mode) {
+      case 'manual': p.copy(this.manual?.pos || this.pos); t.copy(this.manual?.tgt || this.tgt); k = 1; break;
       case 'tv': {
         p.set(clamp(ball[0] * 0.72, -12, 12), 7.2, 11.6); t.set(clamp(ball[0] * 0.92, -15.5, 15.5), 0.3, -0.8);
         if (!instant && !this.snap) k = 1 - Math.exp(-dt * 2.2);
@@ -103,7 +104,7 @@ export class CameraRig {
     this.cam.position.copy(this.pos); this.cam.up.set(0, 1, 0);
     if (this.mode === 'top') this.cam.up.set(portrait ? -D : 0, 0, portrait ? 0 : -1);
     this.cam.lookAt(this.tgt);
-    const wantFov = this.mode === 'eyes' ? 78 : this.mode === 'player' || this.mode === 'gk' ? 62 : this.mode === 'top' ? 42 : this.mode === 'tv' ? 50 : 55;
+    const wantFov = this.mode === 'manual' ? 72 : this.mode === 'eyes' ? 78 : this.mode === 'player' || this.mode === 'gk' ? 62 : this.mode === 'top' ? 42 : this.mode === 'tv' ? 50 : 55;
     if (Math.abs(this.cam.fov - wantFov) > 0.1) { this.cam.fov = lerp(this.cam.fov, wantFov, k); this.cam.updateProjectionMatrix(); }
     this.snap = false;
   }
@@ -122,6 +123,7 @@ export class CameraRig {
       p.x = e.clientX; p.y = e.clientY;
       this._moved += Math.abs(dx) + Math.abs(dy);
       if (this._moved < 8) return;
+      if (this.mode === 'manual') { this.onManualDrag?.(dx, dy, this._ptrs.size); return; }
       if (this.mode !== 'free') { this.setMode('free'); this.onUserMove?.(); }
       const o = this.orbit;
       if (this._ptrs.size === 1 && p.btn !== 2 && !e.shiftKey) {
@@ -145,6 +147,7 @@ export class CameraRig {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
+      if (this.mode === 'manual') return;
       if (this.mode !== 'free') { this.setMode('free'); this.onUserMove?.(); }
       this.orbit.r = clamp(this.orbit.r * Math.exp(e.deltaY * 0.0012), 2.5, 50);
     }, { passive: false });
