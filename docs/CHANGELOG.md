@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.1 – 19.12.2026
+- Schiri-Simulator leichter: Tempo-Stufen Leicht (langsam, 12 s Bedenkzeit), Mittel (7 s), Profi (Originaltempo, 3,5 s)
+- Nach jeder Szene hält das Spiel an („Pfeif jetzt!“ mit Countdown); „Weiterspielen“ ist dann wählbar
+- Am PC Tasten 1–8 für die Entscheidungen, Enter für die nächste Situation
+- „Zu früh“ erst, wenn mehr als 0,6 s vor dem Vergehen gepfiffen wird
+
 ## 0.4.0 – 19.12.2026
 - **Vereine:** HC Metter-Enz und SG BBM Bietigheim als auswählbare Trikots (Heim/Gast oder zufällig); Vereinsfarben und Namen änderbar unter Einstellungen → Trikots & Vereine
 - **Banner an den Hallenwänden** in Vereinsfarben mit Vereinsnamen; eigenes Logo kann als Bild hochgeladen werden (bleibt nur auf dem Gerät)

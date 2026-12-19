@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Sim } from './sim.js';
 import { BASE_POS, GOAL, clamp, pointAtDist } from './config.js';
 import { $, toast } from './app.js';
+import { saveSettings } from './storage.js';
 
 const CALLS = [
   { id: 'weiter', label: '▶ Weiterspielen', short: 'Weiter' },
@@ -41,6 +42,13 @@ const SCEN = [
   { id: 'tor2', truth: 'tor', build(sim, t) { sim.pass('RL', t); sim.pass('LA', t + 1.0); sim.move('LA', [[17.6, -7.4], [16.6, -6.4]], t + 1.6, 0.8); sim.shot(t + 2.3, { result: 'goal' }); } },
 ];
 
+// Tempo-Stufen: Spielgeschwindigkeit und Bedenkzeit nach der Szene (Sekunden)
+const LEVELS = [
+  { name: 'Leicht', speed: 0.55, win: 12 },
+  { name: 'Mittel', speed: 0.75, win: 7 },
+  { name: 'Profi', speed: 1, win: 3.5 },
+];
+
 export class Referee {
   constructor(app, opts = {}) { this.app = app; this.quiz = !!opts.quiz; this.n = 0; this.right = 0; this.keys = {}; }
 
@@ -49,8 +57,16 @@ export class Referee {
     $('stage-title').textContent = this.quiz ? 'Regel-Quiz' : 'Schiri-Simulator';
     $('stage-sub').textContent = this.quiz ? 'Situation ansehen, dann entscheiden' : (matchMedia('(pointer: coarse)').matches ? 'Links: Joystick zum Laufen · Rechts wischen: umsehen' : 'WASD/Pfeiltasten laufen · Maus ziehen: umsehen · Shift: sprinten');
     $('sys-btn').hidden = true; $('more-btn').hidden = true; $('ref-bar').hidden = false;
-    $('ref-calls').innerHTML = CALLS.filter(c => this.quiz || c.id !== 'weiter').map(c => `<button class="btn" data-call="${c.id}">${c.label}</button>`).join('');
-    $('ref-calls').onclick = (e) => { const b = e.target.closest('[data-call]'); if (b) this.call(b.dataset.call); };
+    const touch = matchMedia('(pointer: coarse)').matches;
+    $('ref-calls').innerHTML = CALLS.map((c, i) => `<button class="btn" data-call="${c.id}">${touch ? '' : `<kbd>${i + 1}</kbd> `}${c.label}</button>`).join('')
+      + `<button class="btn ghost" id="ref-level"></button>`;
+    $('ref-calls').onclick = (e) => {
+      if (e.target.closest('#ref-level')) { this.app.settings.refLevel = ((this.app.settings.refLevel ?? 0) + 1) % LEVELS.length; saveSettings(); this.showLevel(); return; }
+      const b = e.target.closest('[data-call]'); if (b && !b.disabled) this.call(b.dataset.call);
+    };
+    this.showLevel();
+    this.numKeys = (e) => { const n = +e.key; if (n >= 1 && n <= CALLS.length) { const b = $('ref-calls').querySelector(`[data-call="${CALLS[n - 1].id}"]`); if (b && !b.disabled) this.call(CALLS[n - 1].id); } else if (e.key === 'Enter' && !$('q-next').hidden && !$('question').hidden) $('q-next').click(); };
+    addEventListener('keydown', this.numKeys);
     $('ref-stick').hidden = this.quiz || !matchMedia('(pointer: coarse)').matches;
     a.stage.overlay.setVisible(false); this.noPaths = true;
     if (!this.quiz) {
@@ -67,11 +83,14 @@ export class Referee {
   }
   close() {
     $('ref-bar').hidden = true; $('ref-stick').hidden = true; $('question').hidden = true;
-    removeEventListener('keydown', this.kd); removeEventListener('keyup', this.ku);
+    removeEventListener('keydown', this.kd); removeEventListener('keyup', this.ku); removeEventListener('keydown', this.numKeys);
     this.app.stage.rig.onManualDrag = null;
     if (this.app.stage.rig.mode === 'manual') this.app.stage.rig.setMode(this.app.settings.cam);
   }
   chooseSystem() {}
+  get level() { return LEVELS[this.app.settings.refLevel ?? 0] || LEVELS[0]; }
+  showLevel() { const b = $('ref-level'); if (b) b.textContent = `⏱ Tempo: ${this.level.name}`; }
+  setCalls(on, weiter = on) { for (const b of $('ref-calls').querySelectorAll('[data-call]')) b.disabled = b.dataset.call === 'weiter' ? !weiter : !on; }
 
   bindStick() {
     const el = $('ref-stick'), knob = el.firstElementChild;
@@ -96,10 +115,10 @@ export class Referee {
     sim.runUntil(0.05);
     a.stage.setTimeline(sim.tl, a.kits, {}); a.syncToggles(); a.stage.overlay.setVisible(false);
     if (!this.quiz) { const P = a.stage.people[sim.tl.idx.SR1]; if (P) P.human.root.visible = false; this.hideRef = sim.tl.idx.SR1; }
-    this.called = null; this.done = false; this.paused = false;
+    this.called = null; this.done = false; this.paused = false; this.freeze = null;
     $('question').hidden = true;
-    for (const b of $('ref-calls').children) b.disabled = this.quiz;
-    a.setCoach(`Situation ${this.n + 1}`, this.quiz ? 'Schau genau hin. Am Ende entscheidest du.' : 'Lauf mit und pfeif, sobald du einen Regelverstoß siehst. Wenn alles regelgerecht ist: nicht pfeifen.');
+    this.setCalls(!this.quiz, false);
+    a.setCoach(`Situation ${this.n + 1}`, this.quiz ? 'Schau genau hin. Am Ende entscheidest du.' : 'Lauf mit und beobachte. Du kannst sofort pfeifen – oder nach der Szene in Ruhe entscheiden, das Spiel hält dann an.');
     if (this.quiz) { a.stage.rig.setMode(r() < 0.5 ? 'tribune' : 'stand'); a.stage.rig.snap = true; }
   }
 
@@ -111,15 +130,24 @@ export class Referee {
       if (this.hideRef != null && a.stage.people[this.hideRef]) a.stage.people[this.hideRef].human.root.visible = false;
       return;
     }
-    if (!this.paused) sim.runUntil(sim.t + dt);
+    if (!this.paused) sim.runUntil(sim.t + dt * this.level.speed);
     a.stage.update(Math.max(0, sim.t - 1 / 60));
     if (this.hideRef != null && a.stage.people[this.hideRef]) a.stage.people[this.hideRef].human.root.visible = false;
     if (!this.quiz) this.moveRef(dt);
     const ev = sim.tl.events[0];
     // Regel-Quiz: kurz nach dem Ereignis (oder am Ende) anhalten und fragen
-    if (this.quiz && !this.paused && (ev && sim.t > ev.t + 0.9 || sim.done)) { this.paused = true; for (const b of $('ref-calls').children) b.disabled = false; a.setCoach('Deine Entscheidung', 'Was pfeifst du? Wähle unten.'); }
-    // Simulator: Situation vorbei, ohne dass gepfiffen wurde
-    if (!this.quiz && !this.called && !this.done && (sim.done || (ev && sim.t > ev.t + 3))) this.evaluate(null);
+    if (this.quiz && !this.paused && (ev && sim.t > ev.t + 0.9 || sim.done)) { this.paused = true; this.setCalls(true); a.setCoach('Deine Entscheidung', 'Was pfeifst du? Wähle unten.'); }
+    // Simulator: kurz nach der Szene hält das Spiel an – Bedenkzeit je nach Tempo-Stufe
+    if (!this.quiz && !this.called && !this.done) {
+      if (!this.freeze && (sim.done || (ev && sim.t > ev.t + 0.8))) {
+        this.freeze = { left: this.level.win }; this.paused = true; this.setCalls(true);
+      }
+      if (this.freeze) {
+        this.freeze.left -= dt;
+        a.setCoach('⏸ Pfeif jetzt!', `Was hast du gesehen? Noch ${Math.max(0, Math.ceil(this.freeze.left))} s – wenn alles regelgerecht war: „Weiterspielen“.`);
+        if (this.freeze.left <= 0) this.evaluate(null);
+      }
+    }
   }
 
   moveRef(dt) {
@@ -153,12 +181,12 @@ export class Referee {
     const why = this.sc.id === 'def7' ? DEF7 : WHY[truth];
     const callName = (id) => CALLS.find(x => x.id === id).short;
     if (!c) {
-      ok = truth === 'weiter';
-      head = ok ? 'Richtig – nicht gepfiffen!' : `Übersehen! Richtig wäre: ${callName(truth)}`;
+      ok = false;
+      head = `Zeit abgelaufen! Richtig wäre: ${callName(truth)}`;
       text = why;
     } else if (c.id === 'weiter') {
       ok = truth === 'weiter'; head = ok ? 'Richtig!' : `Falsch – richtig wäre: ${callName(truth)}`; text = why;
-    } else if (ev && c.t < ev.t - 0.25 && !this.quiz) {
+    } else if (ev && c.t < ev.t - 0.6 && !this.quiz) {
       ok = false; head = 'Zu früh gepfiffen!'; text = `In diesem Moment war noch nichts passiert. ${why}`;
     } else {
       ok = c.id === truth;
@@ -180,7 +208,7 @@ export class Referee {
     $('q-options').onclick = (e) => { if (e.target.closest('[data-r]')) this.replay(); };
     const fb = $('q-feedback'); fb.hidden = false; fb.innerHTML = `<b class="${ok ? 'ok' : 'no'}">${ok ? '✔' : '✘'}</b> ${text}${pos}`;
     $('q-next').hidden = false; $('q-next').textContent = 'Nächste Situation ›'; $('q-next').onclick = () => { this.replaying = false; this.next(); };
-    for (const b of $('ref-calls').children) b.disabled = true;
+    this.setCalls(false);
     a.setCoach(ok ? 'Richtig' : 'Falsch', head);
   }
 

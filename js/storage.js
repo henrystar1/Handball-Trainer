@@ -7,7 +7,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 
 export const settings = Object.assign({
   quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high',
-  paths: true, defPaths: false, labels: true, roles: false, cam: 'tribune', speed: 1, home: 'random', away: 'random', slowShots: true, menuBg: true,
+  paths: true, defPaths: false, labels: true, roles: false, cam: 'tribune', speed: 1, home: 'random', away: 'random', slowShots: true, menuBg: true, refLevel: 0,
 }, read(K.settings, {}));
 export function saveSettings() { write(K.settings, settings); }
 

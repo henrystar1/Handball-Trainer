@@ -235,3 +235,5 @@ body.bg3d #home .tile.big { background: linear-gradient(160deg, rgba(40,52,70,.8
 #home .tile:hover { transform: translateY(-2px); border-color: rgba(255,176,32,.5); }
 #home .tile .ti { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.08); }
 #home .tile.big .ti { background: linear-gradient(135deg, #ffb020, #ff6a3d); }
+.refcalls kbd { font: 600 11px/1 ui-monospace, monospace; padding: 2px 5px; border-radius: 5px; background: rgba(255,255,255,.14); margin-right: 2px; }
+#ref-level { border: 1px dashed rgba(255,255,255,.3); }
