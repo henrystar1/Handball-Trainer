@@ -1,5 +1,5 @@
 // Offline-Cache (automatisch erzeugt von tools/build-sw.py)
-const VERSION = 'hbt-6574f9f80c';
+const VERSION = 'hbt-ba0d0f1902';
 const FILES = [
 "./",
 "./index.html",

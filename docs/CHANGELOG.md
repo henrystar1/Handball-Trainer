@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.7.1 – 19.12.2026
+- **Hosen:** weitere, gerade Hosenbeine – der Oberschenkel schaut nicht mehr seitlich durch; Hose oben etwas voller
+- **Nicht mehr durchsichtig:** Trikot, Hose und Stutzen werden auch von innen gezeichnet (vorher sah man durch die offenen Enden hindurch); Trikotglanz auf „Hoch“ in Trikotfarbe statt weiß (wirkte blass und milchig)
+- **Stutzen** etwas dicker als das Schienbein, Ring sitzt genau am Stutzenrand (vorher schaute die Haut durch und der Ring schwebte)
+
 ## 0.7.0 – 19.12.2026
 - **Rückennummern:** jede Figur trägt eine feste Nummer – groß auf dem Rücken, klein auf der Brust (ab Grafik „Mittel“); Farbe automatisch kontrastreich zum Trikot, Rand in der Trikot-Akzentfarbe; Bankspieler mit eigenen Nummern
 - **Spieler schöner:** durchgehende Schulterpartie unter dem Trikot statt sichtbarer Gelenkkugeln, kleinere Ellbogen/Knie, Ärmelbündchen und Stutzen-Ring in der Akzentfarbe, Haut mit leichtem Glanz (Hoch), feinere Rundungen (Hoch)

@@ -102,10 +102,10 @@ export class Human {
     const skinC = SKIN[Math.floor(rand() * SKIN.length)];
     const mats = this.mats = {
       skin: detail >= 2 ? new THREE.MeshPhysicalMaterial({ color: skinC, roughness: 0.52, sheen: 0.25, sheenRoughness: 0.6, sheenColor: 0xffe0d0 }) : std({ color: skinC, roughness: 0.62 }),
-      shirt: detail >= 2 ? new THREE.MeshPhysicalMaterial({ color: kit.shirt, roughness: 0.72, sheen: 0.7, sheenRoughness: 0.75, sheenColor: 0xffffff }) : std({ color: kit.shirt, roughness: 0.78 }),
+      shirt: detail >= 2 ? new THREE.MeshPhysicalMaterial({ color: kit.shirt, roughness: 0.7, sheen: 0.35, sheenRoughness: 0.8, sheenColor: new THREE.Color(kit.shirt).lerp(new THREE.Color(0xffffff), 0.35), side: THREE.DoubleSide }) : std({ color: kit.shirt, roughness: 0.78, side: THREE.DoubleSide }),
       trim: std({ color: kit.trim, roughness: 0.7 }),
-      shorts: std({ color: kit.shorts, roughness: 0.82 }),
-      sock: std({ color: gk ? kit.shorts : kit.trim === 0xffffff ? 0xf2f2f2 : kit.shirt, roughness: 0.9 }),
+      shorts: std({ color: kit.shorts, roughness: 0.82, side: THREE.DoubleSide }),
+      sock: std({ color: gk ? kit.shorts : kit.trim === 0xffffff ? 0xf2f2f2 : kit.shirt, roughness: 0.9, side: THREE.DoubleSide }),
       shoe: std({ color: [0xf4f4f6, 0x1d1f24, 0x2a5bd7, 0xe2e4e8][Math.floor(rand() * 4)], roughness: 0.5 }),
       sole: std({ color: 0xd9d2c4, roughness: 0.9 }),
       hair: std({ color: HAIR[Math.floor(rand() * HAIR.length)], roughness: 0.85 }),
@@ -117,7 +117,7 @@ export class Human {
     // ---- Becken + Hose
     this.pelvis = new THREE.Group(); scaleG.add(this.pelvis);
     const shortsLen = gk ? 0.42 : 0.24;
-    mk(limbGeo(0.26, detail ? [[0, 0.115], [0.25, 0.155], [0.7, 0.165], [1, 0.158]] : [[0, 0.13], [1, 0.16]], seg, 1.0, 0.72), mats.shorts, this.pelvis).position.y = 0.17;
+    mk(limbGeo(0.27, detail ? [[0, 0.118], [0.25, 0.156], [0.65, 0.168], [1, 0.17]] : [[0, 0.13], [1, 0.165]], seg, 1.0, 0.74), mats.shorts, this.pelvis).position.y = 0.17;
     // ---- Rumpf (Brustkorb) als Kind des Beckens
     this.chest = new THREE.Group(); this.chest.position.y = B.spine; this.pelvis.add(this.chest);
     const torsoProf = detail
@@ -202,10 +202,10 @@ export class Human {
     // ---- Beine
     this.legs = [1, -1].map((side) => {
       const thigh = mk(limbGeo(B.thigh, capsuleProfile(0.078, 0.055, B.thigh), seg), mats.skin);
-      const shortLeg = mk(limbGeo(B.thigh * (gk ? 1 : 0.5), [[0, 0.088], [1, gk ? 0.06 : 0.082]], seg), mats.shorts, thigh);
+      const shortLeg = mk(limbGeo(B.thigh * (gk ? 1 : 0.52), gk ? [[0, 0.092], [0.5, 0.086], [1, 0.064]] : [[0, 0.098], [0.5, 0.099], [0.92, 0.097], [1, 0.094]], seg), mats.shorts, thigh);
       const shin = mk(limbGeo(B.shin, [[0, 0.05], [0.04, 0.054], [0.3, 0.056], [0.75, 0.038], [1, 0.033]], seg), mats.skin);
-      const sock = mk(limbGeo(B.shin * 0.62, [[0, 0.052], [0.25, 0.057], [1, 0.037]], seg), mats.sock, shin); sock.position.y = -B.shin * 0.38;
-      if (detail >= 1 && !gk) { const band = mk(new THREE.TorusGeometry(0.0545, 0.006, 6, seg), kit.trim === 0xffffff ? mats.shirt : mats.trim, shin); band.rotation.x = Math.PI / 2; band.position.y = -B.shin * 0.38 - 0.018; }
+      const sock = mk(limbGeo(B.shin * 0.64, [[0, 0.06], [0.08, 0.062], [0.3, 0.061], [0.7, 0.047], [1, 0.042]], seg), mats.sock, shin); sock.position.y = -B.shin * 0.36;
+      if (detail >= 1 && !gk) { const band = mk(new THREE.TorusGeometry(0.0605, 0.0055, 6, seg), kit.trim === 0xffffff ? mats.shirt : mats.trim, shin); band.rotation.x = Math.PI / 2; band.position.y = -B.shin * 0.36 - 0.022; }
       if (gk) shortLeg.material = mats.shorts;
       const foot = new THREE.Group(); scaleG.add(foot);
       const up = mk(detail ? limbGeo(0.25, [[0, 0.03], [0.15, 0.048], [0.6, 0.05], [0.9, 0.04], [1, 0.012]], seg, 1, 0.75) : new THREE.BoxGeometry(0.1, 0.08, 0.26), mats.shoe, foot);
