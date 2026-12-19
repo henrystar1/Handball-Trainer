@@ -1,5 +1,5 @@
 // Offline-Cache (automatisch erzeugt von tools/build-sw.py)
-const VERSION = 'hbt-c2ceb0385f';
+const VERSION = 'hbt-ba15686af1';
 const FILES = [
 "./",
 "./index.html",
@@ -9,6 +9,7 @@ const FILES = [
 "./js/camera.js",
 "./js/config.js",
 "./js/decision.js",
+"./js/defdecision.js",
 "./js/defense.js",
 "./js/editor.js",
 "./js/game.js",

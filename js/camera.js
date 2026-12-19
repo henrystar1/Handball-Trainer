@@ -84,6 +84,16 @@ export class CameraRig {
         if (!instant && !this.snap) k = 1 - Math.exp(-dt * 6);
         break;
       }
+      case 'def': { // Abwehrspieler: hinter ihm (torseitig), Blick zum Ball
+        const e = ctx.getEnt(this.playerIdx, true);
+        if (!e) { p.copy(this.pos); t.copy(this.tgt); break; }
+        const gx = e.x - 20 * D, gz = e.z * 0.6, gl = Math.hypot(gx, gz) || 1, bx = ball[0] - e.x, bz = ball[2] - e.z, bl = Math.hypot(bx, bz) || 1;
+        let fx = gx / gl * 0.45 + bx / bl * 0.55, fz = gz / gl * 0.45 + bz / bl * 0.55; const L = Math.hypot(fx, fz) || 1; fx /= L; fz /= L;
+        p.set(e.x - fx * 3.4, e.headY + 1.45, e.z - fz * 3.4);
+        t.set(e.x + fx * 7, 0.7, e.z + fz * 7);
+        if (!instant && !this.snap) k = 1 - Math.exp(-dt * 5);
+        break;
+      }
       case 'ball': {
         const gx = 20 * D;
         const dx = gx - ball[0], dz = -ball[2], L = Math.hypot(dx, dz) || 1;

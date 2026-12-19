@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.5.0 – 19.12.2026
+- **Abwehr-Entscheidungen** (neu im Menü): Du bist ein Abwehrspieler (gelber Ring, Kamera hinter dir). Die Szene stoppt, du wählst: **Auf den Ball**, **Auf den Mann**, **Passweg zumachen** oder **Aushelfen**. Danach läuft die Szene mit deiner Entscheidung weiter (Ballgewinn, Rückpass, Parade oder Tor), mit Bewertung (2/1/0 Punkte), Erklärung und „Beste Lösung zeigen“
+- 6 Situationen × 2 Seiten: Gegenspieler in Wurfdistanz, Passweg zum Außen, Kreisläufer im Rücken, Einläufer, Durchbruch neben dir, Stoßen ohne Ball
+- Simulation: steuerbarer Abwehrspieler (Ball, Mann, Passweg, Punkt), erzwungenes Abfangen, erzwungener Block
+
 ## 0.4.2 – 19.12.2026
 - Schiri-Simulator: Wiederholung zeigt die Szene seitlich aus der Nähe; danach steht man wieder als Schiri auf dem Feld (vorher landete die Kamera auf der Tribüne)
 - Stürmerfoul gut erkennbar: Abwehrspieler steht zuerst, Angreifer läuft frontal hinein, der Abwehrspieler fällt nach hinten um und steht wieder auf

@@ -89,6 +89,9 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Menü einladender mit Spielern im Hintergrund.
 - Sprungwurf/Rückraumwurf mit besserer Animation, Würfe in Zeitlupe.
 
+## Absprachen 6. Runde
+- Abwehrtraining mit Entscheidungen: auf den Ball, auf den Mann, Passweg zumachen, aushelfen. Abwehr dort immer 6:0, Bewertung mit Erklärung; die Szene läuft mit der gewählten Entscheidung weiter.
+
 ## Offene Punkte / Ideen
 - Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen

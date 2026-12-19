@@ -254,6 +254,7 @@ export class Sim {
     this.def.forEach((i, k) => { this.tl.curRoles[i] = RC[T[k].role] ?? 0; });
     this.def.forEach((i, k) => {
       const s = st[i], tg = T[k];
+      if (this.defState[k].ctrl) { this.ctrlStep(k, i, s, bp); return; }
       if (this.defState[k].pinned) { this.follow(i, this.defState[k].pinPos, [0, 0], 9, 2.6, 3.5); this.turn(i, yawTo(tg.face[0] - s.x, tg.face[1] - s.z), 6); s.stance = lerp(s.stance, 1, 0.1); s.lookX = bp[0]; s.lookZ = bp[1]; return; }
       if (tg.role === 'step' && this.holder >= 0) {
         const h = st[this.holder], dh = Math.hypot(h.x - s.x, h.z - s.z);
@@ -343,6 +344,24 @@ export class Sim {
   }
 
   /** Beschleunigungsbegrenztes Nachführen (Feedforward + P-Regler) */
+  /** Vom Nutzer gesteuerter Abwehrspieler (Abwehr-Entscheidungen): Ziel je nach gewählter Aktion */
+  ctrlStep(k, i, s, bp) {
+    const ds = this.defState[k], c = ds.ctrl, st = this.st, idx = this.tl.idx;
+    let p = ds.pinPos || [s.x, s.z], face = bp, sp = 5.2;
+    const toGoal = (x, z, d) => { const dx = GOAL.x - x, dz = -z, L = Math.hypot(dx, dz) || 1; return [x + dx / L * d, z + dz / L * d]; };
+    const holder = this.holder >= 0 && this.ents[this.holder].team === 'A' ? st[this.holder] : null;
+    if (c.mode === 'ball' && holder) { p = toGoal(holder.x, holder.z, 0.85); face = [holder.x, holder.z]; }
+    else if (c.mode === 'mark' && idx[c.id] != null) { const a = st[idx[c.id]]; p = toGoal(a.x, a.z, c.d ?? 0.7); }
+    else if (c.mode === 'lane' && idx[c.b] != null) {
+      const b = st[idx[c.b]], a = holder || (idx[c.a] != null ? st[idx[c.a]] : null);
+      if (a) { const dx = a.x - b.x, dz = a.z - b.z, L = Math.hypot(dx, dz) || 1, u = clamp(1.7 / L, 0.22, 0.5); p = [b.x + dx * u, b.z + dz * u]; face = [a.x, a.z]; }
+    } else if (c.mode === 'pt' && c.p) { p = c.p; }
+    else if (c.mode === 'hold') { p = c.at || (c.at = [s.x, s.z]); sp = 2.6; }
+    p = keepOutOfZone(p, 6.15); ds.pinPos = p;
+    this.follow(i, p, [0, 0], 11, sp, 4);
+    this.turn(i, yawTo(face[0] - s.x, face[1] - s.z), 7); s.stance = lerp(s.stance, 1, 0.12); s.lookX = bp[0]; s.lookZ = bp[1];
+  }
+
   follow(i, p, v, acc, vmax, k = 4.5) {
     const s = this.st[i];
     // Wunschgeschwindigkeit, begrenzt auf rechtzeitiges Abbremsen (kein Überschießen)
@@ -472,6 +491,9 @@ export class Sim {
       const tgo = t + (c.wait ?? 0.6), a0 = [this.st[i].x, this.st[i].z], dx = c.near[0] - a0[0], dz = c.near[1] - a0[1], L = Math.hypot(dx, dz) || 1;
       c.to = [c.near[0] + dx / L * 1.2, c.near[1] + dz / L * 1.2]; ds.pinFace = [a0[0], a0[1]];
       this.plans[i].push({ t0: tgo, dur: c.dur || 0.9, pts: [[this.st[i].x, this.st[i].z], c.to], len: polyLen([[this.st[i].x, this.st[i].z], c.to]), easeIn: false });
+    } else if (c.type === 'ctrl') { // Abwehrspieler wird vom Nutzer gesteuert
+      if (this.ctrlK == null || c.near) { let best = -1, bd = 1e9; this.def.forEach((di, k) => { if (di === this.gkD) return; const d = Math.hypot(this.st[di].x - c.near[0], this.st[di].z - c.near[1]); if (d < bd) { bd = d; best = k; } }); this.ctrlK = best; }
+      const ds = this.defState[this.ctrlK], q = this.st[this.def[this.ctrlK]]; ds.pinned = true; ds.ctrl = { ...c }; if (!ds.pinPos) ds.pinPos = [q.x, q.z]; this.tl.ctrl = this.def[this.ctrlK];
     } else if (c.type === 'noDribble') { const i = idx[c.by]; if (i != null) this.tl.noDribble.push(i);
     } else if (c.type === 'event') { this.tl.events.push({ t, kind: c.kind, pos: c.pos || this.ballXZ(t) });
     } else if (c.type === 'foul') { this.pending.push({ ...c, t });
@@ -584,7 +606,13 @@ export class Sim {
     }
     // Abwehr versucht den Pass abzufangen
     let steal = -1;
-    if (!seg.bounce) for (const di of this.def) {
+    if (c.intercept && this.ctrlK != null) { // gewählter Abwehrspieler steht im Passweg und fängt ab
+      const di = this.def[this.ctrlK], D = this.st[di], ax = to3[0] - from3[0], az = to3[2] - from3[2], L2 = ax * ax + az * az || 1;
+      const u = clamp(((D.x - from3[0]) * ax + (D.z - from3[2]) * az) / L2, 0.15, 0.92);
+      const cx = from3[0] + ax * u, cz = from3[2] + az * u, y = lerp(from3[1], to3[1], u) + seg.arc * 4 * u * (1 - u);
+      if (Math.hypot(D.x - cx, D.z - cz) < 1.6) { steal = di; seg.to = [D.x - 0.25, Math.min(y, 1.5), D.z]; seg.t1 = t + Math.max(0.25, u * T); seg.steal = di; this.tl.actions[di].push({ type: 'reach', t0: seg.t1 - 0.35, t1: seg.t1 + 0.2, p: seg.to }); }
+    }
+    if (!seg.bounce && steal < 0) for (const di of this.def) {
       const D = this.st[di]; const ax = to3[0] - from3[0], az = to3[2] - from3[2], L2 = ax * ax + az * az || 1;
       const u = clamp(((D.x - from3[0]) * ax + (D.z - from3[2]) * az) / L2, 0, 1);
       if (u < 0.12 || u > 0.9) continue;

@@ -62,6 +62,7 @@ async function go(where) {
   if (where === 'editor-new') { const { openEditor } = await import('./editor.js'); openEditor(null); return; }
   if (where === 'trainer') { await ensureStage(); const { Trainer } = await import('./trainer.js'); startMode(new Trainer(app)); return; }
   if (where === 'decision') { await ensureStage(); const { Decision } = await import('./decision.js'); startMode(new Decision(app)); return; }
+  if (where === 'defdecision') { await ensureStage(); const { DefDecision } = await import('./defdecision.js'); startMode(new DefDecision(app)); return; }
   if (where === 'referee' || where === 'rulequiz') { await ensureStage(); const { Referee } = await import('./referee.js'); startMode(new Referee(app, { quiz: where === 'rulequiz' })); return; }
   if (where === 'game') { await ensureStage(); const { Game } = await import('./game.js'); startMode(new Game(app)); return; }
   if (where === 'quiz') { await ensureStage(); const { Quiz } = await import('./quiz.js'); startMode(new Quiz(app)); return; }
