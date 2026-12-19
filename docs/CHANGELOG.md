@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.3.1 – 19.12.2026
+- Angreifer laufen nicht mehr durch die Abwehr: Steht ein Abwehrspieler im Laufweg, endet der Weg vor ihm (Körperkontakt), Lücken bleiben passierbar
+- Abwehr steht bei Kontakt fest und lässt sich nicht wegschieben; ein herausgetretener Verteidiger weicht nicht mehr zurück, wenn der Ballführer auf ihn zuläuft
+- Spielmodus: Torhüter etwas stärker
+
 ## 0.3.0 – 19.12.2026
 - **In den Ball gehen:** Empfänger laufen kurz vor der Ankunft des Passes Richtung Tor an und fangen in der Bewegung; Passgeber setzen sich danach wieder zurück
 - **Bewegung ohne Ball:** Gegenbewegung, wenn der Nachbar den Ball hat; Kreisläufer läuft zur Ballseite mit; kein Stillstand

@@ -213,7 +213,7 @@ export class Sim {
       if (sc) { const d = this.defState[sc.defK].pinPos || [st[this.def[sc.defK]].x, st[this.def[sc.defK]].z]; pp[0] = d[0] - 0.42; pp[1] = d[1] + sc.side * 0.5; pv[0] = pv[1] = 0; }
       else if (this.offBall && this.idle(i, t)) { this.offBallTarget(i, t, bp, pp); pv[0] = pv[1] = 0; this.follow(i, pp, pv, 9, 4.5, 2.6); }
       else this.planPos(i, t + DT, pp, pv);
-      if (!(this.offBall && !sc && this.idle(i, t))) this.follow(i, pp, pv, SPEED.attAccel * 1.3, 7.3);
+      if (!(this.offBall && !sc && this.idle(i, t))) { if (!sc && E[i].role !== 'KM' && E[i].role !== 'KM2') this.blockPath(i, pp, pv); this.follow(i, pp, pv, SPEED.attAccel * 1.3, 7.3); }
       // Blickrichtung
       let fx, fz;
       const sp = Math.hypot(s.vx, s.vz);
@@ -254,6 +254,11 @@ export class Sim {
     this.def.forEach((i, k) => {
       const s = st[i], tg = T[k];
       if (this.defState[k].pinned) { this.follow(i, this.defState[k].pinPos, [0, 0], 9, 2.6, 3.5); this.turn(i, yawTo(tg.face[0] - s.x, tg.face[1] - s.z), 6); s.stance = lerp(s.stance, 1, 0.1); s.lookX = bp[0]; s.lookZ = bp[1]; return; }
+      if (tg.role === 'step' && this.holder >= 0) {
+        const h = st[this.holder], dh = Math.hypot(h.x - s.x, h.z - s.z);
+        // Ballführer kommt auf ihn zu: stehen bleiben und Kontakt suchen statt zurückweichen
+        if (dh < 1.25 && goalDist(tg.x, tg.z) < goalDist(s.x, s.z)) { const hold = keepOutOfZone([s.x + (tg.x - s.x) * 0.15, s.z + (tg.z - s.z) * 0.6], 6.15); tg.x = hold[0]; tg.z = hold[1]; }
+      }
       const dist = Math.hypot(tg.x - s.x, tg.z - s.z);
       const vmax = dist > 3 ? 6.0 : dist > 1.2 ? 4.0 : 3.2;
       // Feedforward: weich auf Ziel zusteuern (kritisch gedämpft)
@@ -305,16 +310,24 @@ export class Sim {
   separatePlayers() {
     const st = this.st, ids = [...this.att, ...this.def];
     const fixed = (i) => { const k = this.def.indexOf(i); return (k >= 0 && this.defState[k].pinned) || this.screenBy.has(i); };
-    for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
+    for (let it = 0; it < 2; it++) for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
       const i = ids[a], j = ids[b], A = st[i], Bs = st[j];
       if (A.air > 0 || Bs.air > 0) continue;
-      const dx = Bs.x - A.x, dz = Bs.z - A.z, d = Math.hypot(dx, dz), min = 0.58;
-      if (d >= min || d < 1e-5) continue;
+      const dx = Bs.x - A.x, dz = Bs.z - A.z, d = Math.hypot(dx, dz), min = 0.64;
+      if (d >= min) continue;
+      const nx = d > 1e-5 ? dx / d : 1, nz = d > 1e-5 ? dz / d : 0;
+      const push = min - d;
       const fa = fixed(i), fb = fixed(j);
-      if (fa && fb) continue;
-      const push = min - d, nx = dx / d, nz = dz / d;
-      const wa = fa ? 0 : fb ? 1 : 0.5, wb = 1 - wa;
+      const ta = this.ents[i].team, tb = this.ents[j].team;
+      // Abwehr steht fest (Körperkontakt): der Angreifer wird gebremst, nicht der Verteidiger verschoben
+      let wa = 0.5;
+      if (fa && fb) wa = 0.5; else if (fa) wa = 0; else if (fb) wa = 1;
+      else if (ta === 'A' && tb === 'D') wa = 0.88; else if (ta === 'D' && tb === 'A') wa = 0.12;
+      const wb = 1 - wa;
       A.x -= nx * push * wa; A.z -= nz * push * wa; Bs.x += nx * push * wb; Bs.z += nz * push * wb;
+      // Geschwindigkeit in Richtung des Gegenspielers wegnehmen (kein Durchschieben)
+      const va = A.vx * nx + A.vz * nz; if (va > 0 && wa > 0.5) { A.vx -= nx * va * 0.85; A.vz -= nz * va * 0.85; }
+      const vb = -(Bs.vx * nx + Bs.vz * nz); if (vb > 0 && wb > 0.5) { Bs.vx += nx * vb * 0.85; Bs.vz += nz * vb * 0.85; }
     }
   }
 
@@ -543,6 +556,23 @@ export class Sim {
     this.holder = -1; this.windup = null;
   }
 
+  /** Steht ein Abwehrspieler im Laufweg, endet der Weg vor ihm (Kontakt statt Durchlaufen) */
+  blockPath(i, pp, pv) {
+    const A = this.st[i];
+    let dx = pp[0] - A.x, dz = pp[1] - A.z; const L = Math.hypot(dx, dz);
+    if (L < 0.05) return;
+    dx /= L; dz /= L;
+    let maxU = L;
+    for (const d of this.def) {
+      const D = this.st[d]; if (D.air > 0) continue;
+      const rx = D.x - A.x, rz = D.z - A.z;
+      const u = rx * dx + rz * dz; if (u <= 0 || u > L + 0.7) continue;
+      const lat = Math.abs(rx * dz - rz * dx);
+      if (lat < 0.62) maxU = Math.min(maxU, u - Math.sqrt(0.64 * 0.64 - Math.min(lat * lat, 0.4)));
+    }
+    if (maxU < L) { const m = Math.max(0, maxU); pp[0] = A.x + dx * m; pp[1] = A.z + dz * m; pv[0] *= 0.2; pv[1] *= 0.2; }
+  }
+
   /** Hat der Spieler im Zeitfenster einen (geplanten) Laufweg? */
   planBusy(i, t0, t1) {
     for (const sg of this.plans[i]) if (sg.t0 < t1 && sg.t0 + sg.dur > t0 && sg.len > 0.3) return true;
@@ -758,7 +788,7 @@ export class Sim {
     let q = 0.25 + clamp((block - 0.9) / 2.2, 0, 1) * 0.45 + clamp((11 - dist) / 5, 0, 1) * 0.3 - clamp((angle - 0.9) * 0.6, 0, 0.35);
     if (this.dyn) q += (this.rand() - 0.5) * 0.3; // Tagesform: auch gute Chancen werden mal gehalten
     this.lastShotQuality = q;
-    return q >= 0.64 ? 'goal' : 'save';
+    return q >= 0.7 ? 'goal' : 'save';
   }
 
   afterShot(seg, t) {
