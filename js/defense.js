@@ -104,8 +104,11 @@ export function defenseTargets(st) {
     if (resp >= 0) {
       const gz = clamp(holder.z * 0.5, -1.3, 1.3);
       const vx = GOAL.x - holder.x, vz = gz - holder.z, L = Math.hypot(vx, vz) || 1;
-      const gap = holder.role === 'KM' ? 0.55 : 0.95;
+      const wing = holder.role === 'LA' || holder.role === 'RA' || Math.abs(holder.z) > 6.8;
+      const gap = holder.role === 'KM' ? 0.55 : wing ? 1.35 : 0.95;
       let p = [holder.x + vx / L * gap, holder.z + vz / L * gap];
+      // Außen: der Abwehrspieler nimmt den Weg zur Mitte weg, lässt aber Platz zum Absprung Richtung Tor (Winkel bleibt eng)
+      if (wing) { const sz = Math.sign(holder.z) || 1; p[1] -= sz * 0.7; p[0] -= 0.25; }
       const dd = goalDist(p[0], p[1]);
       if (dd > 10.2) p = pointAtDist(clamp(p[1], -8.8, 8.8), 10.2);
       p = keepOutOfZone(p, 6.15);

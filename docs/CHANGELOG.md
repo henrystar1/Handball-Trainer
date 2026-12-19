@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.8.0 – 20.12.2026
+- **Ball fliegt nicht mehr in falsche Richtungen:** Pässe gehen jetzt genau dorthin, wo der Mitspieler den Ball wirklich fängt (vorher flog der Ball zum vorausberechneten Punkt und sprang dann zur Hand – bei 55 von 255 Pässen über 0,9 m, jetzt bei keinem); Fänger laufen kurz vor der Ankunft zum Passziel
+- **Spiel: Rückraum läuft nicht mehr zurück** – nach Anwurf/Aufbau ist die Grundposition im Angriff die Heimposition (vorher liefen Passgeber Richtung Mittellinie zurück)
+- **Fehler im Spiel:** Schrittfehler, Fuß (Freiwurf), Angreifer im Kreis (Abwurf), Fehlpass zum Gegner (Gegenstoß), Fehlpass ins Aus, Foul bei klarer Chance und Abwehrspieler im Kreis (7 m) – jeweils mit Pfiff und Erklärung
+- **Außen haben mehr Platz:** Der Außenverteidiger nimmt den Weg zur Mitte weg und lässt Abstand zum Absprung
+- **Schiedsrichter bewegen sich realistischer:** Feldschiedsrichter hinter dem Rückraum, diagonal zum Torschiedsrichter an der Torlinie; folgen dem Spiel ruhig statt jedem Pass hinterherzurennen, sprinten nur beim Gegenstoß
+
 ## 0.7.1 – 19.12.2026
 - **Hosen:** weitere, gerade Hosenbeine – der Oberschenkel schaut nicht mehr seitlich durch; Hose oben etwas voller
 - **Nicht mehr durchsichtig:** Trikot, Hose und Stutzen werden auch von innen gezeichnet (vorher sah man durch die offenen Enden hindurch); Trikotglanz auf „Hoch“ in Trikotfarbe statt weiß (wirkte blass und milchig)

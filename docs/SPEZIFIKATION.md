@@ -100,6 +100,10 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Rückennummern sind jetzt gewünscht (ändert Runde 1 „Nummern brauchen wir nicht“); Positionsschilder über den Spielern bleiben.
 - Halle verschönern: Kabineneingänge und weitere Details.
 
+## Absprachen 9. Runde
+- Spielmodus mit technischen Fehlern und Regelverstößen (Schritte, Fuß, Kreis, Fehlpässe) und 7 m.
+- Außen bekommen mehr Platz zum Werfen; Schiedsrichter bewegen sich wie echte Gespanne.
+
 ## Offene Punkte / Ideen
 - Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen

@@ -184,6 +184,29 @@ export class Game {
         }
         steps.push(...ps);
       }
+      // Technische Fehler und Regelverstöße wie im echten Spiel (zusammen gut 20 % der Angriffe)
+      const e = r();
+      const kind = e < 0.05 ? 'schritte' : e < 0.09 ? 'fehlpass' : e < 0.11 ? 'aus' : e < 0.14 ? 'kreis' : e < 0.17 ? 'fuss' : e < 0.215 ? 'foul7' : e < 0.245 ? 'def7' : null;
+      if (kind) {
+        // Fehler passiert an einer zufälligen Stelle: Spielzug dort abschneiden
+        const first = steps.findIndex(s => s.text && s.text.includes('spielt „')) ;
+        const lo = Math.max(1, first < 0 ? steps.length - 1 : first), k = lo + Math.floor(r() * Math.max(1, steps.length - lo));
+        steps.length = Math.min(steps.length, k); for (const s of steps) { delete s.shot; delete s.kempa; delete s.foul; }
+        (steps[Math.max(0, steps.length - 1)].cmds ||= []).push({ type: 'calm', at: 0.5 });
+        let h = setup.ball; for (const s of steps) if (s.pass) h = [].concat(s.pass).slice(-1)[0].to;
+        if (!ROLES.includes(h) || h === 'TWA') h = 'RM';
+        const bp = BASE_POS[h] || BASE_POS.RM, nb = { LA: 'RL', RL: 'RM', RM: r() < 0.5 ? 'RL' : 'RR', RR: 'RM', RA: 'RR', KM: 'RM' }[h] || 'RM';
+        const toward = (d) => { const dx = bp[0] - GOALX, dz = bp[1], L = Math.hypot(dx, dz) || 1; return [GOALX + dx / L * d, dz / L * d]; };
+        const T = this.teams[att].name;
+        if (kind === 'schritte') steps.push({ dur: 1.7, text: `${h} zieht durch – und vergisst zu prellen.`, moves: { [h]: [toward(8.2), toward(7.4)] }, cmds: [{ type: 'noDribble', by: h, at: 0 }, { type: 'violation', kind: 'schritte', at: 0.9 }] });
+        if (kind === 'fehlpass') steps.push({ dur: 1.2, text: `Ungenauer Pass von ${h}.`, pass: { to: nb, at: 0.15, bad: 'steal' } });
+        if (kind === 'aus') steps.push({ dur: 1.3, text: `Pass von ${h} – viel zu weit!`, pass: { to: nb, at: 0.15, bad: 'aus' } });
+        if (kind === 'kreis') steps.push({ dur: 1.6, text: `${h} setzt sich durch …`, moves: { [h]: [toward(7.4)] }, cmds: [{ type: 'enterZone', by: h, to: toward(5.2), at: 0.55, dur: 0.8 }] });
+        if (kind === 'fuss') steps.push({ dur: 1.4, text: `${h} passt flach weiter.`, pass: { to: nb, at: 0.15, foot: true } });
+        if (kind === 'foul7') steps.push({ dur: 1.5, text: `${h} bricht durch!`, moves: { [h]: [toward(7.6), toward(6.6)] }, foul: { at: 0.6, force7m: true } });
+        if (kind === 'def7') steps.push({ dur: 1.6, text: `${h} bricht durch!`, moves: { [h]: [toward(7.8), toward(6.7)] }, cmds: [{ type: 'defZone', near: toward(6.6), to: toward(5.6), at: 0.35 }] });
+        void T;
+      }
     }
     // Gegenstoß ohne Torwartpass: der Ballgewinner spielt den Außen an
     const play = { id: 'game', name, setup, steps, custom: true };
@@ -193,7 +216,7 @@ export class Game {
     let cut = tl.duration, result = sim.result || 'lost';
     const sh = tl.shots[0];
     if (sh) cut = Math.min(tl.duration, sh.t1 + (result === 'goal' ? 1.9 : 0.7));
-    if (result === 'foul' || result === '7m') cut = Math.min(tl.duration, sim.endAt - 0.2);
+    if (['foul', '7m', 'schritte', 'kreis', 'fuss', 'aus'].includes(result)) cut = Math.min(tl.duration, sim.endAt - 0.2);
     // Zustand am Ende (Welt, nach Person)
     const m = att === 'G';
     const state = {};
@@ -210,6 +233,8 @@ export class Game {
     if (seg.result === 'steal') return { kind: 'konter', team: other, state: seg.state, holderPid: seg.stealPid };
     if (seg.result === 'foul') return { kind: 'freiwurf', team: seg.att, state: seg.state, foulPos: seg.foulPos, holder: seg.foulHolder };
     if (seg.result === '7m') return { kind: '7m', team: seg.att, state: seg.state };
+    if (seg.result === 'fuss') return { kind: 'freiwurf', team: seg.att, state: seg.state, holder: 'RM' };
+    if (['schritte', 'kreis', 'aus'].includes(seg.result)) return { kind: 'aufbau', team: other, state: seg.state };
     if (seg.result === 'block' && this.rand() < 0.5) return { kind: 'aufbau', team: seg.att, state: seg.state, holder: 'RM' };
     if (seg.result === 'save' && seg.kind !== '7m' && this.rand() < 0.4) return { kind: 'konter', team: other, state: seg.state };
     return { kind: 'aufbau', team: other, state: seg.state };
@@ -254,9 +279,17 @@ export class Game {
       if (R === 'goal') { this.teams[this.cur.att].score++; this.cur.counted = true; this.drawScore(); }
     }
     if (this.cur.result === 'steal' && !this.cur.shown) { const ft = this.cur.tl.texts.find(x => x.text === 'steal'); if (ft && this.t >= ft.t) { this.cur.shown = true; setCoach('Ballgewinn', 'Die Abwehr fängt den Pass ab – Gegenstoß!'); toast('🖐 Abgefangen!', 1500); } }
-    if ((this.cur.result === 'foul' || this.cur.result === '7m') && !this.cur.shown) {
-      const ft = this.cur.tl.texts.find(x => x.text === this.cur.result);
-      if (ft && this.t >= ft.t) { this.cur.shown = true; setCoach('Pfiff', this.cur.result === '7m' ? 'Foul bei klarer Torchance – Siebenmeter!' : 'Foul – Freiwurf.'); toast(this.cur.result === '7m' ? '📣 Siebenmeter!' : '📣 Foul – Freiwurf', 1500); }
+    const MSG = {
+      foul: ['Pfiff', 'Foul – Freiwurf.', '📣 Foul – Freiwurf'],
+      '7m': ['Pfiff', 'Klare Torchance regelwidrig verhindert – Siebenmeter!', '📣 Siebenmeter!'],
+      schritte: ['Pfiff', 'Schrittfehler – mehr als drei Schritte ohne Prellen. Ball für die Abwehr.', '📣 Schritte'],
+      kreis: ['Pfiff', 'Angreifer mit Ball im Torraum – Abwurf für den Torwart.', '📣 Kreis'],
+      fuss: ['Pfiff', 'Fuß der Abwehr – Freiwurf für den Angriff.', '📣 Fuß'],
+      aus: ['Aus', 'Fehlpass ins Seitenaus – Ball für die Abwehr.', '🙈 Fehlpass ins Aus'],
+    };
+    if (MSG[this.cur.result] && !this.cur.shown) {
+      const ft = this.cur.tl.texts.find(x => x.text === this.cur.result) || this.cur.tl.events.find(x => x.kind === this.cur.result);
+      if (ft && this.t >= ft.t) { this.cur.shown = true; const m = MSG[this.cur.result]; const dz = this.cur.result === '7m' && this.cur.tl.events.some(x => x.kind === '7m'); setCoach(m[0], dz ? 'Abwehrspieler im Torraum verhindert die Torchance – Siebenmeter!' : m[1]); toast(m[2], 1500); }
     }
     this.drawClock();
   }
