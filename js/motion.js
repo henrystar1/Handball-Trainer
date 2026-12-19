@@ -77,9 +77,13 @@ export class Motion {
     const ts = throwSide === 0 ? 1 : -1; // Vorzeichen der Wurfseite in lokal X
 
     // ---------------- Aktionen ermitteln
-    let shot = null, pass = null, catchA = null, save = null, block = null, feint = null, foul = null, fouled = null, whistle = null;
+    let shot = null, pass = null, catchA = null, save = null, block = null, feint = null, foul = null, fouled = null, whistle = null, reach = null, pfeint = null, bfeint = null;
     for (const a of tl.actions[i]) {
       if (a.t0 > t + 0.5) continue;
+      if (a.type === 'reach' && t >= a.t0 - 0.1 && t <= a.t1 + 0.25) reach = a;
+      else if (a.type === 'passfeint' && t >= a.t0 && t <= a.t1 + 0.15) pfeint = a;
+      else if (a.type === 'bodyfeint' && t >= a.t0 && t <= a.t1 + 0.1) bfeint = a;
+      else
       if (a.type === 'block' && t >= a.t0 - 0.15 && t <= a.t1 + 0.3) block = a;
       else if (a.type === 'feint' && t >= a.t0 && t <= a.t1 + 0.15) feint = a;
       else if (a.type === 'foul' && t >= a.t0 - 0.1 && t <= a.t1) foul = a;
@@ -192,6 +196,19 @@ export class Motion {
         else { H[a].pos.lerpVectors(two, H[a].pos, oneW); if (oneW < 0.5) { H[a].pole.set(side, -0.7, -0.4).normalize(); H[a].palm = side * 1.4; } }
       }
       pose.ballLocal = B; pose.ballMode = 'two'; pose.ballOne = oneW; pose.ballHand = throwSide;
+      // Wurfauslage: nah am Tor und in Bewegung → Ball hoch in der Wurfhand (Torgefahr)
+      const gd = Math.hypot(Math.max(0, 20 - s.x), Math.max(0, Math.abs(s.z) - 1.5));
+      const aus = ramp(10.8 - gd, 0, 1.4) * ramp(s.spd, 0.7, 1.6);
+      if (aus > 0 && ent.team === 'A') {
+        const hp = H[throwSide];
+        hp.pos.lerp(V(ts * 0.2, 0.26, -0.06).add(S[throwSide]), aus); hp.pole.set(ts, -0.4, -0.7).normalize(); hp.palm = lerp(hp.palm ?? 0, ts * 0.3, aus); hp.bend = lerp(hp.bend, -0.45, aus);
+        pose.ballOne = Math.max(pose.ballOne, aus);
+        C.yaw += ts * 0.25 * aus;
+      }
+    } else if (ent.team === 'A' && !ent.gk && ctx.holder >= 0 && ctx.holder !== i && s.spd < 3) {
+      // Fangbereitschaft: Hände leicht vor der Brust, wenn ein Mitspieler den Ball hat
+      const w = 0.55 * (1 - ramp(s.spd, 1.8, 3));
+      for (let a = 0; a < 2; a++) { const side = a === 0 ? 1 : -1; H[a].pos.lerp(V(side * 0.17, -0.12, 0.26).add(S[a]), w); }
     }
 
     // ---------------- Fangen
@@ -315,6 +332,33 @@ export class Motion {
       const w = clamp((s.stance - 0.3) / 0.4, 0, 1);
       for (let a = 0; a < 2; a++) { const side = a === 0 ? 1 : -1; H[a].pos.lerp(V(side * 0.06, shY - 0.18, shZ + 0.2), w); H[a].pole.set(side, -1, 0).normalize(); }
       P.y -= 0.05 * w;
+    }
+
+    // ---------------- Abfangversuch: Arm zum Ball strecken
+    if (reach) {
+      const w = env(t, reach.t0 - 0.1, reach.t0 + 0.15, reach.t1, reach.t1 + 0.25);
+      toLocal(s, reach.p[0], reach.p[2], tmp);
+      const dir = Math.sign(tmp[0]) || 1, a = dir > 0 ? 0 : 1;
+      const tgt = V(tmp[0], clamp(reach.p[1], 0.8, 2.5), Math.max(0.15, tmp[1]));
+      const off = tgt.clone().sub(S[a]); const L = off.length(); if (L > 0.62) off.multiplyScalar(0.62 / L);
+      H[a].pos.lerp(off.add(S[a]), w); H[a].pole.set(dir, -0.4, -0.5).normalize(); H[a].palm = 0;
+      P.x += dir * 0.12 * w; P.roll += -dir * 0.15 * w; C.roll += -dir * 0.15 * w;
+    }
+    // ---------------- Passtäuschung: Passbewegung Richtung Mitspieler, Ball bleibt in der Hand
+    if (pfeint) {
+      const u = (t - pfeint.t0) / (pfeint.t1 - pfeint.t0), w = bell(t, pfeint.t0 - 0.02, pfeint.t1 + 0.12);
+      const o = tl.sample(pfeint.to, t, {}); toLocal(s, o.x, o.z, tmp);
+      const sd = Math.sign(tmp[0]) || 1, hp = H[throwSide];
+      const cock = V(ts * 0.25, 0.18, -0.25).add(S[throwSide]), fake = V(sd * 0.25, 0.12, 0.35).add(S[throwSide]);
+      hp.pos.lerp(V().lerpVectors(cock, fake, Math.sin(Math.min(1, u * 1.4) * Math.PI)), w); hp.pole.set(ts, -0.5, -0.5).normalize();
+      C.yaw += sd * 0.45 * w * Math.sin(Math.min(1, u * 1.4) * Math.PI); pose.head.yaw += sd * 0.4 * w;
+      pose.ballMode = 'one'; pose.ballHand = throwSide; pose.ballOne = 1;
+    }
+    // ---------------- Körpertäuschung: Oberkörper und Becken kurz zur Täuschseite
+    if (bfeint) {
+      const w = bell(t, bfeint.t0, bfeint.t1 + 0.1), sd = Math.sign(-bfeint.side * Math.sin(s.yaw) + bfeint.side * 0 ) || 1;
+      P.x += sd * 0.16 * w; P.roll += -sd * 0.22 * w; C.roll += -sd * 0.18 * w; C.yaw += sd * 0.35 * w; P.y -= 0.06 * w;
+      pose.head.yaw += sd * 0.3 * w;
     }
 
     // ---------------- Block: beide Arme hoch (Rückraumwurf) bzw. tief (Unterarmwurf)

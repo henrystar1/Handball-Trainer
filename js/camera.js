@@ -5,7 +5,8 @@ import { clamp, lerp } from './config.js';
 export const VIEWS = [
   { id: 'tv', name: 'TV-Kamera (folgt dem Ball)', icon: '📺' },
   { id: 'top', name: 'Von oben', icon: '⬇' },
-  { id: 'tribune', name: 'Tribüne', icon: '🏟' },
+  { id: 'tribune', name: 'Seitlich erhöht', icon: '📐' },
+  { id: 'stand', name: 'Von der Tribüne (Zuschauer)', icon: '🏟' },
   { id: 'coach', name: 'Trainerbank', icon: '🧑‍🏫' },
   { id: 'attack', name: 'Hinter dem Angriff', icon: '➡' },
   { id: 'behind', name: 'Hinter dem Tor', icon: '🥅' },
@@ -52,6 +53,7 @@ export class CameraRig {
       }
       case 'top': p.set(11.5, portrait ? 34 : 26, 0.001); t.set(11.5, 0, 0); break;
       case 'tribune': p.set(7.5, 8.2, 11.4); t.set(13.5, 0, -1.0); if (portrait) { p.set(3, 10, 11.6); } break;
+      case 'stand': p.set(9.0, 5.55, -11.85); t.set(14.5, 0.2, 1.5); break;
       case 'coach': p.set(4.5, 1.65, 11.0); t.set(14.5, 0.9, -1.0); break;
       case 'attack': p.set(portrait ? -2 : 1, 5.2, 0); t.set(15.5, 0.2, 0); break;
       case 'behind': p.set(21.6, 4.6, 0); t.set(12, 0, 0); break;
@@ -95,7 +97,7 @@ export class CameraRig {
         t.copy(o.target); k = 1; break;
       }
     }
-    if (D < 0 && ['top', 'tribune', 'coach', 'attack', 'behind'].includes(this.mode)) { p.x = -p.x; t.x = -t.x; }
+    if (D < 0 && ['top', 'tribune', 'stand', 'coach', 'attack', 'behind'].includes(this.mode)) { p.x = -p.x; t.x = -t.x; }
     p.x = clamp(p.x, -21.8, 21.8); p.z = clamp(p.z, -11.8, 11.8); p.y = clamp(p.y, 0.3, 40);
     this.pos.lerp(p, k); this.tgt.lerp(t, k);
     this.cam.position.copy(this.pos); this.cam.up.set(0, 1, 0);

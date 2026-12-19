@@ -68,13 +68,36 @@ export const PLAYS = [
     ],
   },
   {
-    id: 'kempa', name: 'Kempa-Trick', cat: 'ausloese', sys: '6:0', level: 3,
-    desc: 'Der Rechtsaußen bleibt auf seiner Position und springt von außen in den Torraum. RR lupft den Ball in den Sprung, RA fängt in der Luft und wirft vor der Landung.',
+    id: 'kempa', name: 'Kempa Außen–Außen', cat: 'ausloese', sys: '6:0', level: 3,
+    desc: 'Der Ball läuft zum Linksaußen. Er wirft ihn hoch über den Torraum zum Rechtsaußen – der Ball ist schon in der Luft, wenn RA abspringt. RA fängt im Flug und wirft vor der Landung.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.0, text: 'Pass auf RR, RR stößt Richtung 9 m und zieht den Halbverteidiger.', pass: { to: 'RR', at: 0 }, moves: { RR: [[11.9, 4.4]] } },
-      { dur: 0.9, text: 'Der Rechtsaußen nimmt auf seiner Position Anlauf – er bleibt außen.', moves: { RA: [[18.0, 8.0], [17.0, 7.3]] } },
-      { dur: 1.0, text: 'RA springt von außen in den Torraum, RR lupft den Ball genau in den Sprung – Fangen und Werfen in der Luft.', pass: { to: 'RA', at: 0, lob: true }, kempa: { by: 'RA', at: 0.32 }, moves: { RA: { path: [[16.6, 6.9]], dur: 0.32 } } },
+      { dur: 1.0, text: 'Ball nach links: RM spielt RL an.', pass: { to: 'RL', at: 0.05 } },
+      { dur: 1.0, text: 'RL spielt weiter auf den Linksaußen. Die Abwehr verschiebt sich nach links.', pass: { to: 'LA', at: 0.1 } },
+      { dur: 1.8, text: 'Kempa: LA wirft den Ball hoch über den Torraum. Erst wenn der Ball unterwegs ist, läuft RA an und springt von außen ab.', pass: { to: 'RA', at: 0.08, lob: true, kempa: true }, moves: { RA: { path: [[18.9, 8.7], [17.9, 7.95], [16.95, 7.2]], delay: 0.3, dur: 0.6 } } },
+    ],
+  },
+  {
+    id: 'koerper', name: 'Körpertäuschung – Aushelfen', cat: 'ausloese', sys: '6:0', level: 2,
+    desc: 'RL täuscht nach außen an und zieht innen vorbei. Der Innenverteidiger muss aushelfen – dadurch wird RM frei.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.0, text: 'Pass auf RL, der Tempo aufnimmt.', pass: { to: 'RL', at: 0.05 } },
+      { dur: 0.9, text: 'Körpertäuschung: RL macht einen Schritt nach außen – sein Gegenspieler geht mit …', bodyfeint: { at: 0.0, side: -1 }, moves: { RL: [[11.9, -5.6]] } },
+      { dur: 0.9, text: '… und RL zieht mit einem schnellen Schritt nach innen vorbei.', moves: { RL: [[12.6, -3.4]] } },
+      { dur: 1.0, text: 'Der Innenverteidiger muss aushelfen und verlässt RM. Pass auf den freien RM.', pass: { to: 'RM', at: 0.1 } },
+      { dur: 0.8, text: 'RM wirft aus dem Rückraum.', shot: { at: 0.25 } },
+    ],
+  },
+  {
+    id: 'passtaeuschung', name: 'Passtäuschung', cat: 'ausloese', sys: '6:0', level: 2,
+    desc: 'RM täuscht einen Pass nach rechts an. Die Abwehr verschiebt sich mit – in der Mitte entsteht eine Lücke, durch die RM selbst geht.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 0.9, text: 'RM geht mit Ball Richtung Abwehr.', moves: { RM: [[10.6, 0.3]] } },
+      { dur: 0.8, text: 'Passtäuschung nach rechts: Die Abwehr verschiebt sich zu RR.', passfeint: { to: 'RR', at: 0.05 } },
+      { dur: 0.9, text: 'Die Mitte ist offen – RM zieht durch die Lücke.', moves: { RM: [[12.0, -0.5], [12.9, -0.8]] } },
+      { dur: 0.7, text: 'Abschluss mit Sprung in den Kreis.', shot: { at: 0.05 } },
     ],
   },
   {

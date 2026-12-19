@@ -68,9 +68,9 @@ export function buildHall(scene, q) {
   // Anzeigetafel an der Nordwand
   const sbCanvas = document.createElement('canvas'); sbCanvas.width = 512; sbCanvas.height = 192;
   const sbTex = new THREE.CanvasTexture(sbCanvas); sbTex.colorSpace = THREE.SRGBColorSpace; sbTex.anisotropy = 4;
-  const sbFrame = add(box(4.4, 1.7, 0.2), M({ color: 0x15181d, roughness: 0.5 }), 0, 5.6, -hz + 0.12);
+  const sbFrame = add(box(4.4, 1.7, 0.2), M({ color: 0x15181d, roughness: 0.5 }), 0, 6.7, -hz + 0.12);
   const sbScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 1.54), new THREE.MeshBasicMaterial({ map: sbTex, toneMapped: false }));
-  sbScreen.position.set(0, 5.6, -hz + 0.23); hall.add(sbScreen);
+  sbScreen.position.set(0, 6.7, -hz + 0.23); hall.add(sbScreen);
   const scoreboard = {
     set(o = {}) {
       const x = sbCanvas.getContext('2d'); x.fillStyle = '#05070a'; x.fillRect(0, 0, 512, 192);
@@ -110,7 +110,8 @@ export function buildHall(scene, q) {
   }
   scene.add(sun, sun.target);
   if (q.lights) { const fill = new THREE.PointLight(0xfff0dd, 60, 40, 1.4); fill.position.set(0, H - 1.2, 0); scene.add(fill); }
-  return { group: hall, floor, goals, sun, ceiling, scoreboard };
+  const crowd = buildStand(hall, q, hz);
+  return { group: hall, floor, goals, sun, ceiling, scoreboard, crowd };
 }
 
 /** Handballtor 3 x 2 m, rot-weiß, mit Netz. side=+1 → Tor bei x=+20 (Öffnung zeigt nach -x) */
@@ -152,3 +153,90 @@ function makeGoal(side, q) {
   g.userData.net = { hb, h, d };
   return g;
 }
+
+/** Tribüne (Empore über den Geräteraumtoren) mit Zuschauern als Instanzen */
+function buildStand(hall, q, hz) {
+  const g = new THREE.Group(); g.name = 'stand'; hall.add(g);
+  const concrete = M({ color: 0x8b9098, roughness: 0.9 }), steel = M({ color: 0x59616b, roughness: 0.5, metalness: 0.6 });
+  const X0 = -16.8, X1 = 16.8, W = X1 - X0, y0 = 3.05;
+  const rows = 3, rowD = 0.46, rise = 0.36, zFront = -hz + 0.2 + rows * rowD; // Vorderkante
+  // Plattform + Stufen
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(W, 0.28, rows * rowD + 0.35), concrete); plat.position.set(0, y0 - 0.14, -hz + 0.2 + (rows * rowD + 0.35) / 2 - 0.15); g.add(plat);
+  for (let r = 1; r < rows; r++) { const st = new THREE.Mesh(new THREE.BoxGeometry(W, rise * r, rowD), concrete); st.position.set(0, y0 + rise * r / 2, zFront - (r + 0.5) * rowD); g.add(st); }
+  // Brüstung: Glas + Handlauf
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(W, 0.95, 0.03), new THREE.MeshStandardMaterial({ color: 0xcfe3ef, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.25 }));
+  glass.position.set(0, y0 + 0.47, zFront + 0.12); g.add(glass);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(W, 0.06, 0.08), steel); rail.position.set(0, y0 + 0.97, zFront + 0.12); g.add(rail);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(W, 0.28, 0.05), M({ color: 0x1f4f9a, roughness: 0.6 })); band.position.set(0, y0 - 0.14, zFront + 0.16); g.add(band);
+  for (let x = X0; x <= X1 + 0.01; x += W / 12) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.98, 0.05), steel); post.position.set(x, y0 + 0.49, zFront + 0.12); g.add(post); }
+  // Sitze
+  const seatsX = []; for (let x = X0 + 0.35; x < X1 - 0.3; x += 0.56) seatsX.push(x);
+  const nSeats = seatsX.length * rows;
+  const seatGeo = new THREE.BoxGeometry(0.44, 0.06, 0.38); const backGeo = new THREE.BoxGeometry(0.44, 0.34, 0.05);
+  const seatMat = M({ color: 0xffffff, roughness: 0.6 });
+  const seats = new THREE.InstancedMesh(seatGeo, seatMat, nSeats), backs = new THREE.InstancedMesh(backGeo, seatMat, nSeats);
+  const m = new THREE.Matrix4(), c = new THREE.Color(); let k = 0;
+  const places = [];
+  for (let r = 0; r < rows; r++) for (const x of seatsX) {
+    const y = y0 + rise * r + 0.42, z = zFront - (r + 0.5) * rowD;
+    m.makeTranslation(x, y, z); seats.setMatrixAt(k, m); m.makeTranslation(x, y + 0.2, z - 0.2); backs.setMatrixAt(k, m);
+    c.set([0x1f5fd0, 0x1f5fd0, 0xd62828][r % 3]); seats.setColorAt(k, c); backs.setColorAt(k, c);
+    places.push([x, y, z, r]); k++;
+  }
+  g.add(seats, backs);
+  // Zuschauer
+  let seed = 777; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const occ = q.detail === 0 ? 0.35 : 0.6;
+  const people = places.filter(() => rnd() < occ).map(p => ({ x: p[0] + (rnd() - 0.5) * 0.06, y: p[1], z: p[2], ph: rnd() * 6.28, sp: 0.6 + rnd() * 0.8, fan: rnd() }));
+  const n = people.length;
+  const seg = q.detail === 2 ? 10 : 6;
+  const torso = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.16, 0.32, 3, seg), M({ color: 0xffffff, roughness: 0.85 }), n);
+  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, seg, seg - 2), M({ color: 0xffffff, roughness: 0.65 }), n);
+  const hair = new THREE.InstancedMesh(new THREE.SphereGeometry(0.104, seg, seg - 2, 0, Math.PI * 2, 0, Math.PI * 0.5), M({ color: 0xffffff, roughness: 0.9 }), n);
+  const arms = q.detail > 0 ? new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.045, 0.42, 2, 5), M({ color: 0xffffff, roughness: 0.8 }), n * 2) : null;
+  const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.14, 0.42), M({ color: 0xffffff, roughness: 0.9 }), n);
+  const shirts = [0xd62828, 0x1f5fd0, 0xf2f2f2, 0x222428, 0xf2c418, 0x178a46, 0xee6a12, 0x6a2fb0, 0x8a9098], skins = [0xf1c8a8, 0xe0ac86, 0xc98e66, 0xa8714d, 0x7a4e33], hairs = [0x2a1d14, 0x5a3d22, 0xc9a35c, 0x14110f, 0x8a6236, 0xb8b8b8];
+  people.forEach((p, i) => {
+    torso.setColorAt(i, c.set(shirts[Math.floor(rnd() * shirts.length)]));
+    head.setColorAt(i, c.set(skins[Math.floor(rnd() * skins.length)]));
+    hair.setColorAt(i, c.set(hairs[Math.floor(rnd() * hairs.length)]));
+    legs.setColorAt(i, c.set([0x23324f, 0x1c1d22, 0x4a5568, 0x2f3b2f][Math.floor(rnd() * 4)]));
+    if (arms) { arms.setColorAt(i * 2, torso.instanceColor.array.length ? c.fromArray(torso.instanceColor.array, i * 3) : c); arms.setColorAt(i * 2 + 1, c); }
+  });
+  for (const im of [torso, head, hair, legs, arms]) if (im) { im.frustumCulled = false; g.add(im); }
+  const q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  let excite = 0, last = -1;
+  const crowd = {
+    cheer(strength = 1) { excite = Math.max(excite, strength); },
+    update(t) {
+      const dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, t - last)); last = t;
+      excite = Math.max(0, excite - dt * 0.28);
+      const E = Math.min(1, excite * 1.4);
+      for (let i = 0; i < n; i++) {
+        const p = people[i];
+        const fanE = E * (0.55 + p.fan * 0.45);
+        const stand = fanE > 0.15 ? Math.min(1, fanE * 1.6) : 0;
+        const jump = stand * Math.max(0, Math.sin(t * 9 * p.sp + p.ph)) * 0.09;
+        const bob = 0.012 * Math.sin(t * p.sp * 1.3 + p.ph);
+        const ty = p.y + 0.3 + stand * 0.42 + jump + bob, tz = p.z + 0.02 + stand * 0.1;
+        const lean = 0.12 * Math.sin(t * 0.3 * p.sp + p.ph) * (1 - stand);
+        e.set(-0.08 + stand * 0.08, lean, 0); q4.setFromEuler(e);
+        m.compose(v.set(p.x, ty, tz), q4, sc); torso.setMatrixAt(i, m);
+        m.compose(v.set(p.x + lean * 0.2, ty + 0.38, tz + 0.03), q4, sc); head.setMatrixAt(i, m);
+        m.compose(v.set(p.x + lean * 0.2, ty + 0.4, tz + 0.01), q4, sc); hair.setMatrixAt(i, m);
+        m.compose(v.set(p.x, p.y + 0.12 + stand * 0.25, p.z + 0.2 - stand * 0.15), q4.identity(), v.clone().set(1, 1 + stand * 2.6, 1)); legs.setMatrixAt(i, m);
+        if (arms) for (let a = 0; a < 2; a++) {
+          const side = a ? 1 : -1;
+          const up = stand * (0.75 + 0.25 * Math.sin(t * 7 + p.ph + a));
+          e.set(lerp(-0.9, 0.15, up) + 0, 0, side * lerp(0.15, 0.35, up)); q4.setFromEuler(e);
+          m.compose(v.set(p.x + side * 0.2, ty + 0.05 + up * 0.3, tz + 0.12 - up * 0.08), q4, sc); arms.setMatrixAt(i * 2 + a, m);
+        }
+      }
+      for (const im of [torso, head, hair, legs, arms]) if (im) im.instanceMatrix.needsUpdate = true;
+    },
+  };
+  crowd.update(0);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = q.detail > 0; } });
+  return crowd;
+}
+const lerp = (a, b, t) => a + (b - a) * t;

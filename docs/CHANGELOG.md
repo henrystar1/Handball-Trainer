@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.3.0 – 19.12.2026
+- **In den Ball gehen:** Empfänger laufen kurz vor der Ankunft des Passes Richtung Tor an und fangen in der Bewegung; Passgeber setzen sich danach wieder zurück
+- **Bewegung ohne Ball:** Gegenbewegung, wenn der Nachbar den Ball hat; Kreisläufer läuft zur Ballseite mit; kein Stillstand
+- **Abstand je Abwehrsystem:** gegen 5:1, 4:2, 3:2:1, 3:3 und Manndeckung steht der Rückraum weiter weg
+- **Abfangversuche:** Abwehrspieler greifen nach Pässen in ihrer Nähe; im Spielmodus kann der Ball abgefangen werden (→ Gegenstoß)
+- **Fouls durch Körperkontakt** im Spielmodus (Festmachen → Freiwurf bzw. 7 m); wer frei durch ist, wirft selbst
+- **Kempa Außen–Außen:** LA wirft hoch zum anderen Außen; RA springt erst ab, wenn der Ball in der Luft ist (Timing automatisch)
+- Neue Spielzüge **Körpertäuschung – Aushelfen** und **Passtäuschung**
+- Wurfauslage mit Ball nahe am Tor, Fangbereitschaft ohne Ball
+- Spielmodus: Aufbau wartet, bis die Abwehr zurück ist; weniger „automatische“ Tore
+- **Tribüne** (Empore) mit Zuschauern, die bei Toren aufspringen; neue Ansicht „Von der Tribüne“; Anzeigetafel höher gehängt
+
 ## 0.2.1 – 19.12.2026
 - Freiwurf nach Abpfiff: Standwurf ohne Absprung (ein Fuß bleibt am Boden), Ball im Bogen über die Mauer
 - Abwehr-Leiste in der Bedienleiste (Spielzüge und Abwehr-Trainer): 6:0, 5:1, 3:2:1, 4:2, 3:3, Manndeckung mit einem Tipp wechseln; Knopf oben rechts heißt jetzt „🛡 Abwehr … ▾“

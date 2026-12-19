@@ -93,7 +93,7 @@ export class Game {
     const pids = this.pidsFor(att, sys, defCount);
     const C = this.canon(o.state, att);
     const by = (id) => C?.[pids[id]];
-    const setup = { att: {}, ball: 'RM', pids, sys, reaction: 0.28 + r() * 0.08, init: {} };
+    const setup = { att: {}, ball: 'RM', pids, sys, reaction: 0.28 + r() * 0.08, init: {}, dyn: true, allowSteal: true, foulRate: 0.5 };
     // Startpositionen
     if (C && o.kind !== 'anwurf' && o.kind !== '7m') {
       for (const id of ROLES) { const s = by(id); setup.att[id] = s ? [s.x, s.z] : BASE_POS[id]; }
@@ -135,8 +135,9 @@ export class Game {
       steps.push({ dur: 1.9, text: `Freiwurf für ${this.teams[att].name}`, moves: m });
       if (holder !== 'RM') steps.push({ dur: 1.0, text: 'Ball zur Mitte', pass: { to: 'RM', at: 0.05 }, moves: { RM: [[BASE_POS.RM[0], BASE_POS.RM[1]]] } });
     } else if (o.kind === 'konter') {
-      setup.ball = 'TWA';
-      const side = r() < 0.5 ? 'RA' : 'LA', sz = side === 'RA' ? 1 : -1;
+      setup.ball = (o.holderPid && Object.keys(pids).find(k => pids[k] === o.holderPid && ROLES.includes(k))) || 'TWA';
+      let side = r() < 0.5 ? 'RA' : 'LA'; if (side === setup.ball) side = side === 'RA' ? 'LA' : 'RA';
+      const sz = side === 'RA' ? 1 : -1;
       const w = setup.att[side];
       const run1 = [[Math.max(w[0] + 6, -4), sz * 8.6], [10.5, sz * 7.4]];
       const d1 = Math.hypot(run1[1][0] - w[0], run1[1][1] - w[1]);
@@ -149,7 +150,8 @@ export class Game {
       steps.push({ dur: 0.8, text: 'Flieger in den Kreis!', moves: { [side]: { path: [[15.0, sz * 4.3]], dur: 0.3 } }, shot: { at: 0.12, counter: true } });
     } else { // aufbau
       setup.ball = o.holder || 'TWA';
-      const d = clamp(maxDist() / 5.6, 1.6, 4.8);
+      const defBack = setup.defPos ? Math.max(...setup.defPos.map((q, k) => { const sl = SYSTEMS[sys].slots[k]; const tg = pointAtDist(sl[0], sl[1]); return Math.hypot(q[0] - tg[0], q[1] - tg[1]); })) : 0;
+      const d = clamp(Math.max(maxDist() / 5.6, defBack / 5.6 + 0.8), 1.6, 6.5);
       const mv = toBase(d);
       name = 'Aufbau';
       steps.push({ dur: d, text: `${this.teams[att].name} baut das Spiel auf.`, moves: mv, pass: setup.ball === 'RM' ? undefined : { to: 'RM', at: 0.12, lob: true } });
@@ -170,15 +172,16 @@ export class Game {
         const ps = JSON.parse(JSON.stringify(play.steps));
         ps[0].text = `${this.teams[att].name} spielt „${play.name}“ gegen ${SYSTEMS[sys].name}. ` + (ps[0].text || '');
         // Foul an einer Stelle, an der der Ballbesitzer Druck macht
-        if (r() < 0.2 && ps.length > 1) {
+        if (r() < 0.06 && ps.length > 1) {
           const k = 1 + Math.floor(r() * (ps.length - 1));
           ps.length = k + 1; delete ps[k].shot; delete ps[k].kempa; ps[k].foul = { at: 0.55 }; ps[k].text = (ps[k].text || '') + ' Foul!';
         }
         steps.push(...ps);
       }
     }
+    // Gegenstoß ohne Torwartpass: der Ballgewinner spielt den Außen an
     const play = { id: 'game', name, setup, steps, custom: true };
-    const sim = compilePlay(play, sys, { demo: false, seed: (r() * 1e9) | 1, lead: 0.15 });
+    const sim = compilePlay(play, sys, { demo: false, seed: (r() * 1e9) | 1, lead: 0.15, depth: true, keepStart: true });
     const tl = sim.tl;
     // Ende des Abschnitts
     let cut = tl.duration, result = sim.result || 'lost';
@@ -191,12 +194,14 @@ export class Game {
     tl.ents.forEach((e, i) => { const s = tl.sample(i, cut, {}); state[e.pid || e.id] = m ? { x: -s.x, z: -s.z, vx: -s.vx, vz: -s.vz, yaw: s.yaw + Math.PI, phase: s.phase } : { x: s.x, z: s.z, vx: s.vx, vz: s.vz, yaw: s.yaw, phase: s.phase }; });
     let foulHolder = null;
     if (sim.foulPos) { const h = tl.holderAt(cut); foulHolder = h >= 0 ? tl.ents[h].id : 'RM'; }
-    return { tl, att, mirror: m, cut, result, state, kind: o.kind, fade, foulPos: sim.foulPos, foulHolder, playName, shotBy: sh ? tl.ents[sh.by].id : null };
+    const stealPid = result === 'steal' && sim.holder >= 0 ? tl.ents[sim.holder].pid : null;
+    return { tl, att, mirror: m, cut, result, state, kind: o.kind, fade, foulPos: sim.foulPos, foulHolder, playName, shotBy: sh ? tl.ents[sh.by].id : null, stealPid };
   }
 
   nextOf(seg) {
     const other = seg.att === 'H' ? 'G' : 'H';
     if (seg.result === 'goal') return { kind: 'anwurf', team: other, state: seg.state };
+    if (seg.result === 'steal') return { kind: 'konter', team: other, state: seg.state, holderPid: seg.stealPid };
     if (seg.result === 'foul') return { kind: 'freiwurf', team: seg.att, state: seg.state, foulPos: seg.foulPos, holder: seg.foulHolder };
     if (seg.result === '7m') return { kind: '7m', team: seg.att, state: seg.state };
     if (seg.result === 'block' && this.rand() < 0.5) return { kind: 'aufbau', team: seg.att, state: seg.state, holder: 'RM' };
@@ -242,6 +247,7 @@ export class Game {
       setCoach(txt.replace(/^\S+ /, ''), `${this.cur.shotBy} wirft${this.cur.playName ? ' („' + this.cur.playName + '“)' : ''}.`); toast(txt, 1500);
       if (R === 'goal') { this.teams[this.cur.att].score++; this.cur.counted = true; this.drawScore(); }
     }
+    if (this.cur.result === 'steal' && !this.cur.shown) { const ft = this.cur.tl.texts.find(x => x.text === 'steal'); if (ft && this.t >= ft.t) { this.cur.shown = true; setCoach('Ballgewinn', 'Die Abwehr fängt den Pass ab – Gegenstoß!'); toast('🖐 Abgefangen!', 1500); } }
     if ((this.cur.result === 'foul' || this.cur.result === '7m') && !this.cur.shown) {
       const ft = this.cur.tl.texts.find(x => x.text === this.cur.result);
       if (ft && this.t >= ft.t) { this.cur.shown = true; setCoach('Pfiff', this.cur.result === '7m' ? 'Foul bei klarer Torchance – Siebenmeter!' : 'Foul – Freiwurf.'); toast(this.cur.result === '7m' ? '📣 Siebenmeter!' : '📣 Foul – Freiwurf', 1500); }

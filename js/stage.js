@@ -189,6 +189,9 @@ export class Stage {
     this.ball.rotation.x = t * 9; this.ball.rotation.z = t * 5;
     this.ballBlob.position.set(b.x, 0.007, b.z); this.ballBlob.scale.setScalar(clamp(1.2 - b.y * 0.25, 0.4, 1.2));
     this.ballW = [b.x, b.y, b.z];
+    // Publikum: Jubel bei Toren
+    for (const x of tl.texts) if (x.text === 'goal' && this.t != null && this.t < x.t && t >= x.t) this.hall.crowd.cheer(1);
+    this.hall.crowd.update(performance.now() / 1000);
     this.overlay.update(t);
     this.t = t;
   }

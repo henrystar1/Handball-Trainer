@@ -1,5 +1,5 @@
 // Abwehr-Trainer: Angriff wird per Antippen gesteuert, die Abwehr verschiebt sich live nach festen Regeln.
-import { Sim } from './sim.js';
+import { Sim, depthPoint } from './sim.js';
 import { SYSTEMS } from './defense.js';
 import { BASE_POS, GOAL, goalDist, keepOutOfZone, clamp, ROLE_NAMES } from './config.js';
 import { $ } from './app.js';
@@ -15,7 +15,7 @@ export class Trainer {
     $('trainer-hint').textContent = 'Tippe auf einen Angreifer = Pass. Tippe aufs Feld = Ballführer läuft dorthin.';
     $('tr-auto').onclick = () => { this.auto = !this.auto; this.autoT = 0.3; this.autoPasses = 0; this.syncBtns(); };
     $('tr-shot').onclick = () => this.shoot();
-    $('tr-push').onclick = () => { this.push = !this.push; this.syncBtns(); a.toast(this.push ? 'Nach dem Fangen stößt der Spieler Richtung Tor' : 'Spieler bleiben nach dem Fangen stehen', 1800); };
+    $('tr-push').onclick = () => { this.push = !this.push; if (this.sim) this.sim.inBall = this.push; this.syncBtns(); a.toast(this.push ? 'Empfänger laufen in den Ball (Fangen in der Bewegung)' : 'Empfänger bleiben beim Fangen stehen', 1800); };
     $('tr-reset').onclick = () => this.reset();
     $('tr-speed').onclick = () => { const s = [1, 0.5, 0.25]; this.speed = s[(s.indexOf(this.speed) + 1) % s.length]; $('tr-speed').textContent = this.speed + '×'; };
     $('tr-speed').textContent = this.speed + '×';
@@ -28,13 +28,14 @@ export class Trainer {
   syncBtns() {
     $('tr-auto').textContent = this.auto ? '⏸ Stopp' : '▶ Durchspielen';
     $('tr-auto').classList.toggle('on', this.auto);
-    $('tr-push').textContent = this.push ? '⬆ Stoßen: an' : '⬆ Stoßen: aus';
+    $('tr-push').textContent = this.push ? '⬆ In den Ball: an' : '⬆ In den Ball: aus';
   }
   chooseSystem() { this.app.systemSheet(this.sys, (v) => { this.sys = v; this.app.sys = v === '5:0' ? this.app.sys : v; this.reset(); }, { allow5: true }); }
 
   reset() {
     const a = this.app;
-    this.sim = new Sim({ sys: this.sys, att: { ...BASE_POS }, ball: 'RM', seed: (Math.random() * 1e6) | 1, defCount: this.sys === '5:0' ? 5 : undefined });
+    const att = Object.fromEntries(Object.entries(BASE_POS).map(([k, v]) => [k, depthPoint(v, this.sys)]));
+    this.sim = new Sim({ sys: this.sys, att, ball: 'RM', seed: (Math.random() * 1e6) | 1, defCount: this.sys === '5:0' ? 5 : undefined, inBall: this.push });
     this.sim.demo = false;
     this.sim.runUntil(0.05);
     a.stage.setTimeline(this.sim.tl, a.kits, {});
@@ -91,28 +92,7 @@ export class Trainer {
     if (txt !== this.lastCoach) { this.lastCoach = txt; this.app.setCoach('Abwehr ' + SYSTEMS[this.sys].name, txt); }
   }
 
-  onCatch(i, prev, t) {
-    const sim = this.sim, id = sim.ents[i].id;
-    if (sim.ents[i].team !== 'A') return;
-    if (prev >= 0 && sim.ents[prev].team === 'A' && !sim.ents[prev].gk) {
-      const pid = sim.ents[prev].id; const base = BASE_POS[pid];
-      if (base) sim.move(pid, [base], t + 0.15, 1.2);
-    }
-    if (this.push && id !== 'KM') {
-      const s = sim.st[i];
-      const dir = [GOAL.x - s.x, -s.z * 0.55]; const L = Math.hypot(...dir) || 1;
-      const len = ['LA', 'RA'].includes(id) ? 0.9 : 2.0;
-      let p = [s.x + dir[0] / L * len, s.z + dir[1] / L * len];
-      if (!['LA', 'RA'].includes(id) && goalDist(p[0], p[1]) < 7.4) p = keepOutOfZone(p, 7.4);
-      sim.move(id, [p], t + 0.05, 0.9);
-    }
-    // Kreisläufer orientiert sich zur Ballseite
-    const km = sim.tl.idx.KM;
-    if (km != null && km !== i) {
-      const z = clamp(sim.st[i].z * 0.4, -4.2, 4.2);
-      sim.move('KM', [keepOutOfZone([13.8, z], 6.25)], t + 0.2, 1.0);
-    }
-  }
+  onCatch() { /* Anlaufen, Zurücksetzen und Kreisläufer übernimmt die Simulation */ }
 
   onTap(x, y) {
     const sim = this.sim, st = this.app.stage;

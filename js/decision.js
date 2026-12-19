@@ -1,5 +1,5 @@
 // Entscheidungstraining: Situation läuft an, stoppt beim Ballempfang – was ist die beste Lösung?
-import { Sim } from './sim.js';
+import { Sim, depthPoint } from './sim.js';
 import { SYSTEMS } from './defense.js';
 import { BASE_POS, GOAL, goalDist, keepOutOfZone, clamp, ROLE_NAMES } from './config.js';
 import { $ } from './app.js';
@@ -24,7 +24,7 @@ export class Decision {
     this.sys = pick(SYS);
     this.decider = pick(['RL', 'RM', 'RR', 'RL', 'RR', 'RM', 'LA', 'RA']);
     const att = {};
-    for (const [k, p] of Object.entries(BASE_POS)) att[k] = [p[0] + (Math.random() - 0.5) * 0.8, p[1] + (Math.random() - 0.5) * 0.8];
+    for (const [k, p0] of Object.entries(BASE_POS)) { const p = depthPoint(p0, this.sys); att[k] = [p[0] + (Math.random() - 0.5) * 0.8, p[1] + (Math.random() - 0.5) * 0.8]; }
     att.KM = keepOutOfZone([13.8, (Math.random() - 0.5) * 5], 6.25);
     // Ball startet zwei Positionen entfernt
     const k = CHAIN.indexOf(this.decider);

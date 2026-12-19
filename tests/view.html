@@ -11,11 +11,12 @@ window.stage = stage;
 const play = PLAYS.find(p => p.id === (q.get('play') || 'jugo'));
 const sim = compilePlay(play, q.get('sys') || play.sys);
 let s = 3; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-stage.setTimeline(sim.tl, pickKits(r));
+stage.setTimeline(sim.tl, pickKits(r)); stage.showRoles = true;
 stage.rig.setMode(q.get('cam') || 'tribune', +(q.get('pi') || 0));
 if (q.get('orbit')) { const [az, el, r2, x, y, z] = q.get('orbit').split(',').map(Number); stage.rig.mode='free'; Object.assign(stage.rig.orbit, { az, el, r: r2 }); stage.rig.orbit.target.set(x, y, z); }
 window.show = (t) => { stage.update(t); if (q.get('follow')) { const P = stage.people[sim.tl.idx[q.get('follow')]]; stage.update(t); stage.rig.orbit.target.set(P.state.x, 0.9, P.state.z); } stage.render(0, true); };
 window.info = { dur: sim.tl.duration, result: sim.result, markers: sim.tl.markers, shots: sim.tl.shots, passes: sim.tl.passes.length };
 show(+(q.get('t') || 0));
+window.cheer = () => stage.hall.crowd.cheer(1);
 window.ready = true;
 </script></body></html>

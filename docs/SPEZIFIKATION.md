@@ -74,6 +74,14 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Direkter Freiwurf nach Abpfiff: kein Absprung erlaubt → Standwurf
 - Abwehrsysteme müssen leicht zu finden und mit einem Tipp zu wechseln sein (Leiste direkt über den Abspielknöpfen)
 
+## Absprachen 4. Runde
+- Am wichtigsten: **in den Ball gehen** und **Bewegung ohne Ball**
+- Angreifer halten Abstand zur Abwehr – je offensiver das System (z. B. 3:2:1), desto weiter weg; die Abwehr versucht Pässe abzufangen
+- Im Spiel: Abwehr soll öfter richtig foulen (Festmachen), wer frei durch ist, wirft selbst; Abwehr muss beim Angriff da sein
+- Kempa als **Außen–Außen-Kempa**; der Ball ist schon in der Luft, wenn der Außen abspringt
+- Körper- und Passtäuschungen zeigen, wie die Abwehr aushelfen muss
+- Tribüne mit Publikum
+
 ## Offene Punkte / Ideen
 - Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen
