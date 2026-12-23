@@ -194,7 +194,7 @@ export class Stage {
   spinBall(b, seg, t) {
     const o = this.ball.position, dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz), dt = Math.abs(t - (this.t ?? t));
     if (d > 1e-4 && d < 3 && dt < 0.2 && seg) {
-      const roll = b.y < BALL_R * 1.8, w = seg.type === 'held' ? 0 : roll ? d / BALL_R : -(seg.kind === 'shot' ? 34 : 15) * dt;
+      const roll = b.y < BALL_R * 1.8, w = seg.type === 'held' ? 0 : roll ? d / BALL_R : -(seg.kind === 'shot' ? 9 : 5) * dt;
       if (w) this.ball.quaternion.premultiply(this._sq.setFromAxisAngle(this._sa.set(dz / d, 0, -dx / d), w));
     }
     o.copy(b);

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.1.0 – 24.12.2026
+- **Ball:** Pässe und Würfe sind schneller und fliegen fast gerade, kaum noch Drehung; Dreher nur noch, wenn ein Spielzug ihn ausdrücklich vorsieht. Kempa, Heber und lange Pässe behalten ihren Bogen
+- **Absprung neben dem Gegner:** Außen und alle anderen Werfer springen in den freien Raum am Abwehrspieler vorbei; der Außenverteidiger steht innen und lässt außen Platz
+- **Abwehr:** die ganze Kette rutscht mit dem Ball mit, wartet nach dem Abspiel kurz und sinkt dann ruhig ab (Rückweg höchstens 2,3 m/s statt 4–5 m/s, nur beim Gegenstoß wird gesprintet); tritt weniger weit und weniger eng heraus
+- **Mitte:** RM hat mehr Platz, der Kreisläufer stellt sich neben den Laufweg und bindet dort einen Abwehrspieler; er läuft vor den Abwehrspielern herum und hält eingenommene Positionen
+- **Körpertäuschung:** der ausgespielte Gegner bremst nicht mehr, der Angreifer kommt wirklich vorbei
+- **Spielzüge** gegen 6:0 einzeln geprüft und Laufwege angepasst (Jugo, Schub, Kreuzen, Passtäuschung, Parallelstoß, Einlaufen, Doppelpass, Sperre für den Außen, 1 gegen 1 u. a.)
+- **Knopf „Nach Updates suchen“** (Startseite und Einstellungen): lädt alle Dateien frisch und startet neu; Spielzüge und Einstellungen bleiben. Ursache behoben: der Offline-Speicher konnte beim Update alte Dateien aus dem Browser-Cache übernehmen
+
 ## 1.0.0 – 24.12.2026
 - **Neue Spieler:** durchgehende, realistisch proportionierte Körper mit Gesicht, Haaren, Händen, Trikot, Hose, Stutzen und Schuhen (MakeHuman, CC0); Laufen und Gehen nach echten Bewegungsaufnahmen (CMU)
 - **Neue Halle:** Parkett mit blauem Torraum, Tribünen mit bewegtem Publikum, LED-Banden, Anzeigetafeln, Dachträger, Fenster, Netze, Bänke; auf „Hoch“ spiegelnder Boden. Die App senkt die Auflösung von selbst, wenn es ruckelt

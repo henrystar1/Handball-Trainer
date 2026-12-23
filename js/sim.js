@@ -75,6 +75,8 @@ export class Timeline {
 // ----------------------------------------------------------------------------- Ballflug
 /** Scheitelhöhe der Wurfparabel über der Verbindungslinie bei Flugzeit T (freier Fall: g·T²/8) */
 export const arcOf = (T) => 1.226 * T * T;
+/** Harte Pässe und Würfe: fast gerade Linie mit nur wenig Fall (gewollt flacher als die reine Parabel) */
+const flatArc = (T) => Math.min(0.45 * arcOf(T), 0.16);
 /** Position im Flugsegment (Parabel / Aufsetzer / Heber); liefert [x,y,z] */
 export function flightPos(seg, t, out = [0, 0, 0]) {
   let u = clamp((t - seg.t0) / (seg.t1 - seg.t0), 0, 1); if (seg.drag) u += seg.drag * u * (1 - u); // Luftwiderstand: vorn schneller als hinten
@@ -252,7 +254,7 @@ export class Sim {
       sys: this.sys, keep: this.keepResp,
       def: this.def.map((i, k) => ({ x: st[i].x, z: st[i].z, slot: this.defState[k].slot, pinned: this.defState[k].pinned, pinPos: this.defState[k].pinPos, pinFace: this.defState[k].pinFace, mark: this.defState[k].mark })),
       att: this.att.map(i => { const p = seen(i); return { id: E[i].id, role: E[i].role, x: p[0], z: p[1] }; }),
-      ball: { x: bp[0], z: bp[1], holderIdx: this.att.indexOf(this.holder) },
+      ball: { x: bp[0], z: bp[1], holderIdx: this.att.indexOf(this.holder) }, slideZ: this.slideZ = lerp(this.slideZ ?? bp[1], clamp(bp[1], -7.5, 7.5), 1 - Math.exp(-DT * 3.2)),
     };
     // Während eines Passes: Abwehr orientiert sich schon am Empfänger (antizipiert)
     if (this.flight && this.flight.kind === 'pass') { const r = this.att.indexOf(this.flight.rcv); if (r >= 0 && (t - this.flight.t0) > this.reaction * 0.6) { defInput.ball.holderIdx = r; const rr = defInput.att[r]; defInput.ball.x = rr.x; defInput.ball.z = rr.z; } else defInput.ball.holderIdx = -1; }
@@ -270,7 +272,9 @@ export class Sim {
       if (t >= M.next || raw.role === 'pin') {
         const near = Math.hypot(raw.x - s.x, raw.z - s.z), move = near > (raw.role === 'step' ? 0.12 : 0.34) || raw.role !== M.role;
         if (move) { M.x = raw.x; M.z = raw.z; } M.role = raw.role;
-        M.next = t + (raw.role === 'step' ? 0.09 : 0.16) + 0.14 * M.slow;
+        if (M.role0 === 'step' && raw.role !== 'step') { M.next = t + 0.22 + 0.2 * M.slow; M.x = s.x + clamp(raw.x - s.x, -0.2, 0.6); M.z = s.z + (raw.z - s.z) * 0.3; } // nach dem Abspiel erst schauen, dann absinken
+        else M.next = t + (raw.role === 'step' ? 0.12 : 0.18) + 0.16 * M.slow;
+        M.role0 = raw.role;
       }
       // nach dem Pfiff laufen die Mitspieler aus und bleiben stehen, statt über den Gefoulten zu laufen
       if (this.foulT != null && (this.result === 'foul' || this.result === '7m' || this.chargeDone) && i !== this.chargeDef && t > this.foulT + 0.45 && !(this.clinch && this.clinch.d === i)) { this.follow(i, [s.x, s.z], [0, 0], 7, 2.5, 3); this.turn(i, yawTo(this.foulPos[0] - s.x, this.foulPos[1] - s.z), 4); s.stance = lerp(s.stance, 0.15, 0.05); s.lookX = this.foulPos[0]; s.lookZ = this.foulPos[1]; return; }
@@ -278,7 +282,7 @@ export class Sim {
       const show = this.charger >= 0 ? this.charger : this.freeRun; if (show >= 0 && i !== this.chargeDef && k !== this.defZoneK) { const a = st[show], dx = tg.x - a.x, dz = tg.z - a.z, L = Math.hypot(dx, dz) || 1; if (L < 2) { tg.x = a.x + dx / L * 2; tg.z = a.z + dz / L * 2; } } // Stürmerfoul gut sichtbar lassen
       if (this.clinch && this.clinch.d === i) { this.clinchStep(i, s, t); return; }
       if (this.fooled && this.fooled.d === i && t < this.fooled.t1) { // fällt auf die Täuschung herein: Gewicht auf dem falschen Bein
-        const f = this.fooled, u = (t - f.t0) / (f.t1 - f.t0); if (u > 0.18) { this.follow(i, u < 0.62 ? [s.x - 0.1, f.z + f.side * 0.95] : [s.x, s.z], [0, 0], u < 0.62 ? 11 : 7, 3.0, 4); this.turn(i, yawTo(raw.face[0] - s.x, raw.face[1] - s.z), 4); s.stance = lerp(s.stance, 1, 0.1); s.lookX = bp[0]; s.lookZ = bp[1]; this.tl.curRoles[i] = 1; return; }
+        const f = this.fooled, u = (t - f.t0) / (f.t1 - f.t0); if (u > 0.12) { this.follow(i, u < 0.62 ? [s.x - 0.05, f.z + f.side * 1.05] : [s.x, s.z], [0, 0], u < 0.62 ? 15 : 7, 3.4, 5); this.turn(i, yawTo(raw.face[0] - s.x, raw.face[1] - s.z), 4); s.stance = lerp(s.stance, 1, 0.1); s.lookX = bp[0]; s.lookZ = bp[1]; this.tl.curRoles[i] = 1; return; }
       }
       if (this.defState[k].ctrl) { this.ctrlStep(k, i, s, bp); return; }
       if (this.defState[k].pinned) { this.follow(i, this.defState[k].pinPos, [0, 0], 9, 2.6, 3.5); this.turn(i, yawTo(tg.face[0] - s.x, tg.face[1] - s.z), 6); s.stance = lerp(s.stance, 1, 0.1); s.lookX = bp[0]; s.lookZ = bp[1]; return; }
@@ -288,9 +292,11 @@ export class Sim {
         if (dh < 1.25 && goalDist(tg.x, tg.z) < goalDist(s.x, s.z)) { const hold = keepOutOfZone([s.x + (tg.x - s.x) * 0.15, s.z + (tg.z - s.z) * 0.6], 6.15); tg.x = hold[0]; tg.z = hold[1]; }
       }
       const dist = Math.hypot(tg.x - s.x, tg.z - s.z);
-      const vmax = dist > 3 ? 5.8 : dist > 1.4 ? 4.2 : 3.0;
+      // Tempo: seitlich im Nachstellschritt, heraus mit Druck, zurück ruhig absinken – nur beim Gegenstoß wird zurückgesprintet
+      const run = dist > 4.5 || goalDist(s.x, s.z) > 12.5, sink = goalDist(tg.x, tg.z) < goalDist(s.x, s.z) - 0.25, out = tg.role === 'step';
+      const vmax = run ? 5.8 : out ? 3.7 : sink ? 2.3 : dist > 1.6 ? 3.1 : 2.4;
       // Feedforward: weich auf Ziel zusteuern (kritisch gedämpft)
-      this.follow(i, [tg.x, tg.z], [0, 0], tg.role === 'step' ? 10.5 : 8.5 - M.slow, vmax, 3.0);
+      this.follow(i, [tg.x, tg.z], [0, 0], run ? 8.5 : out ? 8 : 6 - M.slow, vmax, run ? 3.0 : 2.4);
       const sp = Math.hypot(s.vx, s.vz);
       const back = s.x < tg.x - 3; // Rücklauf
       if (sp > 4.5 && back) this.turn(i, yawTo(s.vx, s.vz), 9);
@@ -367,7 +373,9 @@ export class Sim {
     const fixed = (i) => { const k = this.def.indexOf(i); return (k >= 0 && this.defState[k].pinned) || this.screenBy.has(i); };
     for (let it = 0; it < 2; it++) for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
       const i = ids[a], j = ids[b], A = st[i], Bs = st[j];
-      if (A.air > 0 || Bs.air > 0) continue;
+      if (A.air > 0 || Bs.air > 0) { // wer steht, weicht dem Springenden seitlich aus (niemand steckt im anderen)
+        if (A.air > 0 && Bs.air > 0) continue; const F = A.air > 0 ? A : Bs, G = A.air > 0 ? Bs : A, ex = G.x - F.x, ez = G.z - F.z, e = Math.hypot(ex, ez) || 0.01; if (e < 0.58) { const m = Math.min(0.58 - e, 0.05); G.x += ex / e * m; G.z += ez / e * m; } continue;
+      }
       const dx = Bs.x - A.x, dz = Bs.z - A.z, d = Math.hypot(dx, dz), cl = this.clinch && (i === this.clinch.a && j === this.clinch.d || j === this.clinch.a && i === this.clinch.d), min = cl ? 0.36 : 0.60;
       if (d >= min) continue;
       const nx = d > 1e-5 ? dx / d : 1, nz = d > 1e-5 ? dz / d : 0;
@@ -381,6 +389,7 @@ export class Sim {
       if (i === this.charger || j === this.charger) wa = i === this.charger ? (fb ? 0.6 : 0.4) : (fa ? 0.4 : 0.6);
       if (i === this.zoneWatch || j === this.zoneWatch) wa = i === this.zoneWatch ? 0.15 : 0.85;
       if (this.down && this.t < this.down.t1 && (i === this.down.i || j === this.down.i)) wa = i === this.down.i ? 0 : 1; // wer am Boden liegt, wird nicht weggeschoben
+      if (this.fooled && this.t < this.fooled.t1 + 0.3 && (i === this.fooled.d || j === this.fooled.d)) wa = i === this.fooled.d ? 0.75 : 0.25;
       const wb = 1 - wa;
       A.x -= nx * push * wa; A.z -= nz * push * wa; Bs.x += nx * push * wb; Bs.z += nz * push * wb;
       // Geschwindigkeit in Richtung des Gegenspielers wegnehmen (kein Durchschieben)
@@ -482,6 +491,7 @@ export class Sim {
       if (Math.hypot(start[0] - cur.x, start[1] - cur.z) > 0.6 || this.screenBy.has(i)) start = [cur.x, cur.z];
       this.screenBy.delete(i);
       const pts = [start, ...c.pts];
+      if (/^KM/.test(c.id) && c.pts.length === 1 && Math.abs(c.pts[0][1] - start[1]) > 1.0) pts.splice(1, 0, [Math.min(start[0], c.pts[0][0]) - 0.8, (start[1] + c.pts[0][1]) / 2]); // Kreisläufer läuft vor den Abwehrspielern herum
       const dur = Math.max(0.05, c.dur);
       // Nahtlos: folgt direkt ein weiterer Laufweg, nicht abbremsen; schließt einer direkt an, nicht neu anfahren
       const prev = this.plans[i][this.plans[i].length - 1];
@@ -490,7 +500,7 @@ export class Sim {
       const easeOut = !(next && polyLen([pts[pts.length - 1], ...next.pts]) > 0.3);
       this.plans[i].push({ t0: t, dur, pts: smoothPath(pts), len: 0, easeIn, easeOut });
       const sg = this.plans[i][this.plans[i].length - 1]; sg.len = polyLen(sg.pts);
-      this.anchor[i] = pts[pts.length - 1].slice();
+      this.anchor[i] = pts[pts.length - 1].slice(); if (goalDist(...this.anchor[i]) < 8) this.st[i].keepT = t + dur + 3.5; // am Kreis eingenommene Position halten
     } else if (c.type === 'pass' || c.type === 'shot') {
       this.pending.push({ ...c, t });
     } else if (c.type === 'screen') {
@@ -532,10 +542,10 @@ export class Sim {
       const a = this.st[i], side = c.side || 1, ueber = c.kind === 'ueber', T1 = 0.40, T2 = 0.58;
       this.tl.actions[i].push({ type: 'bodyfeint', t0: t, t1: t + 0.84, side, kind: c.kind });
       let D = -1, bd = 2.6; for (const di of this.def) { const q = this.st[di], dd = Math.hypot(q.x - a.x, q.z - a.z); if (q.x > a.x - 0.2 && dd < bd) { bd = dd; D = di; } }
-      const p1 = [a.x + 0.42 + a.vx * 0.08, a.z + side * 0.62]; let p2 = [a.x + 2.0, a.z - side * 0.95];
-      if (D >= 0) { const q = this.st[D]; p2 = [Math.max(q.x + 0.55, a.x + 1.5), q.z - side * (ueber ? 0.80 : 1.0)]; this.fooled = { d: D, t0: t, t1: t + T1 + T2 + 0.15, side, z: q.z }; }
+      const p1 = [a.x + 0.42 + a.vx * 0.08, a.z + side * 0.62]; let p2 = [a.x + 2.0, a.z - side * 0.95], via = null;
+      if (D >= 0) { const q = this.st[D]; p2 = [Math.max(q.x + 0.75, a.x + 1.6), q.z - side * (ueber ? 0.75 : 0.95)]; via = [q.x - 0.15, q.z - side * (ueber ? 0.72 : 0.92)]; this.fooled = { d: D, t0: t, t1: t + T1 + T2 + 0.15, side, z: q.z }; }
       p2 = keepOutOfZone(p2, 6.35); a.noGap = t + T1 + T2 + 0.8; this.noFoul = t + T1 + T2 + 0.5;
-      if (c.move !== false) { this.plans[i].push({ t0: t, dur: T1, pts: [[a.x, a.z], p1], len: polyLen([[a.x, a.z], p1]), easeIn: false }, { t0: t + T1, dur: T2, pts: [p1, p2], len: polyLen([p1, p2]), easeIn: true, easeOut: false }); this.anchor[i] = p2.slice(); }
+      if (c.move !== false) { this.plans[i].push({ t0: t, dur: T1, pts: [[a.x, a.z], p1], len: polyLen([[a.x, a.z], p1]), easeIn: false }, { t0: t + T1, dur: T2, pts: via ? [p1, via, p2] : [p1, p2], len: polyLen(via ? [p1, via, p2] : [p1, p2]), easeIn: true, easeOut: false }); this.anchor[i] = p2.slice(); }
     } else if (c.type === 'enterZone') { // Regelverstoß: Angreifer läuft mit Ball in den Torraum
       const i = idx[c.by]; if (i == null) return;
       this.st[i].zoneT = 99; this.zoneWatch = i;
@@ -633,7 +643,7 @@ export class Sim {
     const hand = this.ents[from].lefty ? 1 : -1; // links=+X lokal; Rechtshänder wirft mit -X Seite
     const rx = Math.cos(s.yaw) * hand * -0.22, rz = -Math.sin(s.yaw) * hand * -0.22;
     const from3 = [s.x + Math.sin(s.yaw) * 0.25 + rx, c.lob ? 2.0 : 1.75, s.z + Math.cos(s.yaw) * 0.25 + rz];
-    const E = this.ents[to], d00 = Math.hypot(r.x - s.x, r.z - s.z), speed = c.lob ? clamp(6.5 + d00 * 0.42, 9, 18) : clamp(9.5 + d00 * 0.62, 11, 18);
+    const E = this.ents[to], d00 = Math.hypot(r.x - s.x, r.z - s.z), speed = c.lob ? clamp(6.5 + d00 * 0.42, 9, 18) : clamp(13 + d00 * 0.75, 15, 22);
     const kempa = c.kempa && !E.gk;
     // In den Ball gehen: Empfänger läuft kurz vor der Ankunft Richtung Tor an (Fangen in der Bewegung)
     if (this.inBall && !kempa && E.team === 'A' && !E.gk && E.role !== 'KM' && E.role !== 'KM2' && !this.screenBy.get(to) && !this.planBusy(to, t, t + 1.3)) {
@@ -668,8 +678,8 @@ export class Sim {
     const d = Math.hypot(p[0] - from3[0], p[1] - from3[2]);
     const high = kempa || c.kempaAt != null;
     const to3 = [p[0] + (from3[0] - p[0]) / (d || 1) * 0.35, high ? 2.45 : 1.3, p[1] + (from3[2] - p[1]) / (d || 1) * 0.35];
-    const seg = { type: 'flight', kind: 'pass', t0: t, t1: t + T, from: from3, to: to3, arc: arcOf(T), drag: 0.05, who: from, toWho: to };
-    if (c.bounce) { seg.bounce = { u: 0.55, p: [lerp(from3[0], to3[0], 0.55), lerp(from3[2], to3[2], 0.55)] }; seg.arc1 = arcOf(T * 0.55); seg.arc2 = arcOf(T * 0.45); seg.drag = 0; }
+    const seg = { type: 'flight', kind: 'pass', t0: t, t1: t + T, from: from3, to: to3, arc: high || c.lob ? arcOf(T) : flatArc(T), drag: 0.05, who: from, toWho: to };
+    if (c.bounce) { seg.bounce = { u: 0.55, p: [lerp(from3[0], to3[0], 0.55), lerp(from3[2], to3[2], 0.55)] }; seg.arc1 = flatArc(T * 0.55); seg.arc2 = flatArc(T * 0.45); seg.drag = 0; }
     // Regelverstoß „Fuß“: Ball prallt vom Fuß eines Abwehrspielers ab
     if (c.foot) {
       let bd = 1e9, fd = -1; for (const di of this.def) { const D = this.st[di]; const ax = to3[0] - from3[0], az = to3[2] - from3[2], L2 = ax * ax + az * az || 1; const u = clamp(((D.x - from3[0]) * ax + (D.z - from3[2]) * az) / L2, 0.2, 0.85); const dd = Math.hypot(D.x - (from3[0] + ax * u), D.z - (from3[2] + az * u)); if (dd < bd) { bd = dd; fd = di; } }
@@ -752,7 +762,7 @@ export class Sim {
     dx /= L; dz /= L;
     let maxU = L;
     for (const d of this.def) {
-      const D = this.st[d]; if (D.air > 0) continue;
+      const D = this.st[d]; if (D.air > 0 || (this.fooled && this.fooled.d === d && A.noGap > this.t)) continue; // ausgespielter Gegner bremst nicht mehr
       const rx = D.x - A.x, rz = D.z - A.z;
       const u = rx * dx + rz * dz; if (u <= 0 || u > L + 0.7) continue;
       const lat = Math.abs(rx * dz - rz * dx);
@@ -778,7 +788,10 @@ export class Sim {
     const E = this.ents[i], a = this.anchor[i];
     const sway = 0.18 * Math.sin(t * 1.6 + i * 1.7);
     if (E.role === 'KM' || E.role === 'KM2') {
-      const q = keepOutOfZone([13.8, clamp(bp[1] * 0.45 + (E.role === 'KM2' ? 2 : 0), -4.4, 4.4)], 6.25);
+      if (this.st[i].keepT > t) { out[0] = a[0]; out[1] = a[1] + sway * 0.4; return out; }
+      let z = clamp(bp[1] * 0.45 + (E.role === 'KM2' ? 2 : 0), -4.4, 4.4); // nicht in den Laufweg des Ballführers stellen, sondern daneben den Abwehrspieler binden
+      if (this.holder >= 0 || this.flight) { const s = this.st[i], d = z - bp[1]; if (Math.abs(d) < 1.7) { const sd = this.tl.idx.KM2 != null ? (E.role === 'KM2' ? 1 : -1) : Math.abs(s.z - bp[1]) > 0.25 ? Math.sign(s.z - bp[1]) : (Math.sign(d) || 1); z = clamp(bp[1] + sd * 1.7, -4.8, 4.8); } }
+      const q = keepOutOfZone([13.8 - (Math.abs(this.st[i].z - z) > 0.9 ? 0.8 : 0), z], 6.25);
       out[0] = q[0]; out[1] = q[1]; return out;
     }
     const chain = ['LA', 'RL', 'RM', 'RR', 'RA'];
@@ -864,7 +877,7 @@ export class Sim {
     if (type === 'auto') {
       if (c.sevenM) type = '7m';
       else if (c.counter) type = r < 0.6 ? 'flieger' : 'heber';
-      else if (wing) type = r < 0.45 ? 'flieger' : r < 0.75 ? 'dreher' : 'sprung';
+      else if (wing) type = r < 0.55 ? 'flieger' : 'sprung';
       else if (E.role === 'KM' || E.role === 'KM2') type = 'fallwurf';
       else if (dist < 7.8 && Math.hypot(gk.x - GOAL.x, gk.z) > 0.9) type = 'heber';
       else if (dist > 8.6) type = r < 0.55 ? 'sprung' : r < 0.8 ? 'unterarm' : 'aufsetzer';
@@ -885,7 +898,7 @@ export class Sim {
         const gz = wing ? s.z * 0.45 : s.z * 0.6;
         const dx = GOAL.x - s.x, dz = gz - s.z, L = Math.hypot(dx, dz) || 1;
         const h = clamp(sp * 0.55 + (type === 'flieger' ? 2.6 : 1.8), 2.0, type === 'flieger' ? 5.0 : 4.0);
-        s.airV = [dx / L * h * 0.8 + s.vx * 0.2, dz / L * h * 0.8 + s.vz * 0.2];
+        s.airV = this.freeJump(s, [dx / L * h * 0.8 + s.vx * 0.2, dz / L * h * 0.8 + s.vz * 0.2], air);
       } else s.airV = [s.vx * 0.6 + Math.sin(s.yaw) * 0.5, s.vz * 0.6 + Math.cos(s.yaw) * 0.5];
     }
     // Block: Rückraumwurf aus der Distanz, Abwehrspieler direkt vor dem Werfer springt mit hohen Armen
@@ -897,6 +910,17 @@ export class Sim {
     }
     this.windup = { who: by, to: -1, t0: t };
     this.add({ type: 'fn', t: release, fn: (sim, tt) => sim.releaseShot(by, tt, type, c, act) });
+  }
+
+  /** Absprungrichtung: neben den Abwehrspielern vorbei in den freien Raum, nie durch sie hindurch */
+  freeJump(s, v, air) {
+    const sp = Math.hypot(v[0], v[1]), a0 = Math.atan2(v[1], v[0]); let best = v, bs = 1e9;
+    for (let k = -14; k <= 14; k++) {
+      const a = a0 + k * 0.07, vx = Math.cos(a) * sp, vz = Math.sin(a) * sp; let m = 9; if (Math.cos(a) < 0.12) continue;
+      for (const d of this.def) { const q = this.st[d]; for (let u = 0.1; u <= air; u += 0.1) m = Math.min(m, Math.hypot(s.x + vx * u - q.x - q.vx * u * 0.5, s.z + vz * u - q.z - q.vz * u * 0.5)); }
+      const sc = Math.abs(k) * 0.07 + Math.max(0, 0.95 - m) * 4; if (sc < bs) { bs = sc; best = [vx, vz]; }
+    }
+    return best;
   }
 
   airborne(i, t) {
@@ -947,12 +971,12 @@ export class Sim {
       let best = -1, bd = 1e9; for (const di of this.def) { if (di === this.gkD) continue; const q = this.st[di], dd = Math.hypot(q.x - from3[0], q.z - from3[2]); if (q.x > from3[0] - 0.3 && dd < bd) { bd = dd; best = di; } }
       if (best < 0 || bd > 3.5) result = 'save'; else { if (act) act.blocker = best; else act = { blocker: best }; this.tl.actions[best].push({ type: 'block', t0: t - 0.25, t1: t + 0.6 }); }
     }
-    const seg = { type: 'flight', kind: 'shot', variant: type, t0: t, t1: t + T, from: from3, to: to3, arc: arcOf(T), drag: 0.04, who: by, result };
+    const seg = { type: 'flight', kind: 'shot', variant: type, t0: t, t1: t + T, from: from3, to: to3, arc: type === 'heber' ? arcOf(T) : flatArc(T), drag: 0.04, who: by, result };
     if (type === 'aufsetzer' || type === 'dreher') {
       const bu = type === 'dreher' ? 0.72 : 0.65;
-      const bp = [lerp(from3[0], to3[0], bu + 0.08), lerp(from3[2], to3[2], bu) - (type === 'dreher' ? side * 0.5 : 0)];
+      const bp = [lerp(from3[0], to3[0], bu), lerp(from3[2], to3[2], bu) - (type === 'dreher' ? side * 0.3 : 0)];
       seg.bounce = { u: bu, p: bp, curve: 0 };
-      seg.drag = 0; seg.arc1 = arcOf(T * bu); seg.arc2 = type === 'dreher' ? 0.12 : 0.05;
+      seg.drag = 0; seg.arc1 = flatArc(T * bu); seg.arc2 = type === 'dreher' ? 0.08 : 0.03;
       if (type === 'dreher') { seg.to = [GOAL.x + 0.05, 0.55, side * (GOAL.w / 2 - 0.3)]; }
     }
     // Geblockt: Ball endet an den Händen des Blockspielers
@@ -968,8 +992,8 @@ export class Sim {
       const e = kp[2] - g.z, cat = this.rand(), E2 = clamp(Math.abs(e), 0.15, cat < 0.4 ? 0.45 : 1.25);
       kp = [g.x - 0.30, clamp(kp[1], 0.16, 1.95), clamp(g.z + Math.sign(e || 1) * E2, -1.42, 1.42)];
       hold = E2 < 0.62 && kp[1] > 0.45 && this.rand() < 0.8; if (hold) kp[1] = clamp(kp[1], 0.9, 1.6);
-      seg.to = kp.slice(); seg.t1 = t + Math.hypot(kp[0] - from3[0], kp[2] - from3[2]) / speed + 0.02; seg.hold = hold; seg.arc = seg.bounce ? seg.arc : arcOf(seg.t1 - t);
-      if (seg.bounce) seg.bounce.p = [lerp(from3[0], kp[0], seg.bounce.u + 0.05), lerp(from3[2], kp[2], seg.bounce.u)];
+      seg.to = kp.slice(); seg.t1 = t + Math.hypot(kp[0] - from3[0], kp[2] - from3[2]) / speed + 0.02; seg.hold = hold; seg.arc = seg.bounce ? seg.arc : type === 'heber' ? arcOf(seg.t1 - t) : flatArc(seg.t1 - t);
+      if (seg.bounce) seg.bounce.p = [lerp(from3[0], kp[0], seg.bounce.u), lerp(from3[2], kp[2], seg.bounce.u)];
     }
     this.flight = { ...seg, kind: 'shot' };
     this.tl.ball.push(seg);

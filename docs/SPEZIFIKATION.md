@@ -112,6 +112,12 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Abwehr bewegt sich eigenständig, Fouls mit echtem Körperkontakt, 7 m klar erkennbar.
 - Menüs nach Themen sortiert.
 
+## Absprachen 11. Runde
+- Ball fliegt gerade, nicht angedreht oder in Bögen.
+- Werfer springen neben dem Abwehrspieler ab, nie durch ihn hindurch.
+- Abwehr hängt nicht am Mann: gemeinsam mitrutschen, ruhig zurück; die Mitte darf nicht zugestellt sein.
+- Update-Knopf, der alles neu lädt.
+
 ## Offene Punkte / Ideen
 - Bewegungsaufnahmen auch für Würfe und Paraden (Laufen und Gehen sind schon Aufnahmen)
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen

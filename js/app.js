@@ -7,6 +7,7 @@ import { VIEWS } from './camera.js';
 import { QUALITY, ROLE_NAMES } from './config.js';
 import { loadFigure } from './human.js';
 import { unlockSound, cheerSound } from './ton.js';
+import { APP_VERSION, forceUpdate, initUpdates } from './update.js';
 import * as store from './storage.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -464,9 +465,11 @@ $('install-btn').onclick = async () => {
 const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 if (!isStandalone && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) $('install-btn').hidden = false;
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+initUpdates(() => { // neue Version liegt bereit: im Menü sofort neu laden, sonst Knopf anbieten
+  if (app.screen === 'home' && !app.mode) location.reload(); else for (const b of document.querySelectorAll('.upd-btn')) { b.textContent = 'Neue Version laden'; b.classList.add('primary'); }
+}, toast);
+for (const b of document.querySelectorAll('.upd-btn')) b.onclick = async () => { const old = b.textContent; b.disabled = true; try { await forceUpdate((t, end) => { b.textContent = t; if (end) { toast(t, 4500); b.textContent = old; b.disabled = false; } }); } catch { location.reload(); } };
+$('app-ver').textContent = 'Version ' + APP_VERSION;
 addEventListener('pointerdown', unlockSound, { passive: true }); app.onGoal = cheerSound;
 store.requestPersistence();
 show('home', false);

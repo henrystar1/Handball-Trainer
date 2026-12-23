@@ -15,7 +15,7 @@ export const SPEED = {
   jog: 3.2, run: 5.6, sprint: 7.2,        // Angreifer
   defShuffle: 3.6, defRun: 5.5,           // Abwehr
   defAccel: 14, attAccel: 9,
-  pass: 13.5, shot: 22,                    // Ball
+  pass: 18, shot: 24,                    // Ball
 };
 
 // Grafikstufen

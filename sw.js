@@ -1,5 +1,5 @@
 // Offline-Cache (automatisch erzeugt von tools/build-sw.py)
-const VERSION = 'hbt-e029d1202e';
+const VERSION = 'hbt-3bf8ecb596';
 const FILES = [
 "./",
 "./index.html",
@@ -31,6 +31,7 @@ const FILES = [
 "./js/textures.js",
 "./js/ton.js",
 "./js/trainer.js",
+"./js/update.js",
 "./js/video.js",
 "./icons/icon-180.png",
 "./icons/icon-192.png",
@@ -44,7 +45,7 @@ const FILES = [
 "./vendor/three/three.module.js"
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));

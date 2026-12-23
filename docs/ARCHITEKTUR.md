@@ -35,6 +35,7 @@ Reines Browser-Projekt ohne Build-Schritt (ES-Module, three.js lokal in `vendor/
 | `trainer.js` | Abwehr-Trainer |
 | `decision.js` | Entscheidungstraining, Bewertung der Optionen |
 | `referee.js`, `szenen.js` | Schiedsrichter-Modus (Steuerung, Auswertung, Regelfragen) und seine Szenen |
+| `update.js` | Versionsnummer (`APP_VERSION`, bei jeder Version erhöhen), Service Worker, Update-Knopf |
 | `ton.js` | Pfiff und Jubel (Web Audio) |
 | `quiz.js` | Quizfragen (aus Spielzügen erzeugt + Wissensfragen) |
 | `editor.js` | 2D-Taktiktafel |
@@ -49,6 +50,6 @@ Angriff spielt auf das Tor bei x = +20. x = Länge, z = Breite, y = oben. Links 
 `sw.js` wird von `tools/build-sw.py` erzeugt (Dateiliste + Versions-Hash). **Nach jeder Änderung neu erzeugen**, sonst sehen installierte Apps die neue Version nicht.
 
 ## Tests
-Ohne Browser: `node tests/sim.mjs` (alle Spielzüge × Abwehrsysteme), `node tests/szenen.mjs` (alle Schiri-Szenen). Mit Server auf 8765: `node tests/app.mjs <ordner> ipad|pc|handy` (Bedienung aller Modi), `node tests/shot.mjs`, `node tests/reihe.mjs` (Bewegungsreihen).
+Ohne Browser: `node tests/sim.mjs` (alle Spielzüge × Abwehrsysteme), `node tests/szenen.mjs` (alle Schiri-Szenen), `node tests/passung.mjs` (Abstände beim Wurf, Laufwege je Spielzug), `node tests/update.mjs` (Update-Knopf). Mit Server auf 8765: `node tests/app.mjs <ordner> ipad|pc|handy` (Bedienung aller Modi), `node tests/shot.mjs`, `node tests/reihe.mjs` (Bewegungsreihen).
 
 `tests/` enthält Playwright-Skripte (Python) für Screenshots im Browser: `python3 -m http.server 8765` starten, dann z. B. `python3 tests/shot.py out.png "play=jugo&cam=tribune" 1280 720 0.5 2.5`.
