@@ -1,15 +1,18 @@
 <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style>
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script></head>
 <body><canvas id="c"></canvas><script type="module">
+import { loadFigure } from '../js/human.js';
 import { Stage } from '../js/stage.js';
 import { compilePlay } from '../js/sim.js';
 import { PLAYS } from '../js/plays.js';
 import { pickKits } from '../js/config.js';
 const q = new URLSearchParams(location.search);
+await loadFigure();
 const stage = new Stage(document.getElementById('c'), q.get('q') || 'high');
 window.stage = stage;
-const play = PLAYS.find(p => p.id === (q.get('play') || 'jugo'));
-const sim = compilePlay(play, q.get('sys') || play.sys);
+const play = PLAYS.find(p => p.id === (q.get('play') || 'kreuzen'));
+let sim = q.get('scen') ? null : compilePlay(play, q.get('sys') || play.sys);
+if (!sim) { const { Sim } = await import('../js/sim.js'), { SCEN } = await import('../js/szenen.js'), { BASE_POS } = await import('../js/config.js'); sim = new Sim({ sys: '6:0', att: { ...BASE_POS }, ball: 'RM', seed: +(q.get('seed') || 5), reaction: .3 }); sim.demo = false; sim.calm = true; SCEN.find(s => s.key === q.get('scen')).build(sim, .9); sim.runAll(12); }
 let s = 3; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 stage.setTimeline(sim.tl, pickKits(r)); stage.showRoles = true;
 stage.rig.setMode(q.get('cam') || 'tribune', +(q.get('pi') || 0));

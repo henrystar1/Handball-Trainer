@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#889}canvas{width:100%;height:100%;display:block}</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script></head>
+<body><canvas id="c"></canvas><script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadFigure, Human, STAND_Y, BODY } from '../js/human.js';
+const q = new URLSearchParams(location.search);
+await loadFigure();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.setSize(innerWidth, innerHeight, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x8a919c); sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; sc.environmentIntensity = .5;
+const l = new THREE.DirectionalLight(0xfff4e6, 2.4); l.position.set(2, 5, 3); l.castShadow = true; l.shadow.mapSize.set(2048,2048); l.shadow.bias=-.0005; l.shadow.normalBias=.02; sc.add(l, new THREE.HemisphereLight(0xe8f1ff, 0xb59a74, .8));
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshStandardMaterial({ color: 0xb98f58 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
+const kits = [{ shirt: 0xc8202b, shorts: 0x1a1a1f, trim: 0xffffff }, { shirt: 0x1f4fb8, shorts: 0x13254f, trim: 0xffffff }, { shirt: 0x9be22b, shorts: 0x1b1b1b, trim: 0x1b1b1b },{ shirt: 0xf2c418, shorts: 0x1b1b1b, trim: 0x1b1b1b }];
+const poses = [
+ p=>p, 
+ p=>{p.hands[1].pos.set(-.35,1.95,-.15);p.hands[1].pole.set(-1,-.3,-.7);p.hands[1].pn=V(0,.3,1);p.hands[1].bend=-.5;p.hands[0].pos.set(.15,1.45,.45);p.chest.yaw=-.5;return p;},
+ p=>{p.pelvis.y=.78;p.pelvis.pitch=.25;p.feet[0].pos.set(.35,.076,.05);p.feet[1].pos.set(-.35,.076,.0);p.hands[0].pos.set(.55,1.25,.35);p.hands[1].pos.set(-.55,1.25,.35);p.hands[0].pn=V(0,0,1);p.hands[1].pn=V(0,0,1);p.hands[0].pole.set(1,-1,-.3);p.hands[1].pole.set(-1,-1,-.3);return p;},
+ p=>{p.pelvis.y=.92;p.pelvis.pitch=.2;p.feet[0].pos.set(.1,.30,-.5);p.feet[0].pitch=1.1;p.feet[1].pos.set(-.1,.4,.35);p.hands[0].pos.set(.25,1.15,.35);p.hands[1].pos.set(-.3,1.05,-.2);return p;}];
+const pose=()=>({pelvis:{x:0,y:STAND_Y-.01,z:0,pitch:0,roll:0,yaw:0},chest:{pitch:0,roll:0,yaw:0},head:{yaw:0,pitch:0},feet:[0,1].map(i=>({pos:V((i?-1:1)*.13,.076,0),yaw:(i?-1:1)*.12,pitch:0})),hands:[0,1].map(i=>({pos:V((i?-1:1)*.27,.93,.08),pole:V((i?-1:1)*.4,-.2,-1).normalize(),pn:null,bend:0}))});
+const D=+(q.get('d')||2);
+for (let k = 0; k < 4; k++) { let s = 11 + k * 7919*+(q.get('seed')||1); const rand = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; const h = new Human({ kit: kits[k], detail: D, gk: k === 2, rand, number: [10, 7, 1, 23][k], text:'' }); h.root.position.x = (k - 1.5) * -1.25; h.root.rotation.y=+(q.get('ry')||0); sc.add(h.root); h.apply(poses[k](pose())); }
+const cam = new THREE.PerspectiveCamera(+(q.get('fov')||30), innerWidth / innerHeight, .05, 50); const [x,y,z,tx,ty,tz]=(q.get('cam')||'0,1.3,7.5,0,1,0').split(',').map(Number); cam.position.set(x,y,z); cam.lookAt(tx,ty,tz);
+r.render(sc, cam); window.info=r.info.render; window.ready = true;
+</script></body></html>

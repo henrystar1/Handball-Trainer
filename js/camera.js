@@ -54,10 +54,10 @@ export class CameraRig {
       }
       case 'top': p.set(11.5, portrait ? 34 : 26, 0.001); t.set(11.5, 0, 0); break;
       case 'tribune': p.set(7.5, 8.2, 11.4); t.set(13.5, 0, -1.0); if (portrait) { p.set(3, 10, 11.6); } break;
-      case 'stand': p.set(9.0, 5.55, -11.85); t.set(14.5, 0.2, 1.5); break;
-      case 'coach': p.set(4.5, 1.65, 11.0); t.set(14.5, 0.9, -1.0); break;
+      case 'stand': p.set(8.0, 5.9, -18.3); t.set(13.6, 0.2, 0.5); break;
+      case 'coach': p.set(6.6, 1.75, 10.3); t.set(15.2, 0.8, -1.2); break;
       case 'attack': p.set(portrait ? -2 : 1, 5.2, 0); t.set(15.5, 0.2, 0); break;
-      case 'behind': p.set(21.6, 4.6, 0); t.set(12, 0, 0); break;
+      case 'behind': p.set(23.6, 4.4, 0); t.set(12, 0, 0); break;
       case 'eyes': {
         const e = ctx.getEnt(this.playerIdx);
         if (!e) { p.copy(this.pos); t.copy(this.tgt); break; }
@@ -109,7 +109,7 @@ export class CameraRig {
       }
     }
     if (D < 0 && ['top', 'tribune', 'stand', 'coach', 'attack', 'behind'].includes(this.mode)) { p.x = -p.x; t.x = -t.x; }
-    p.x = clamp(p.x, -21.8, 21.8); p.z = clamp(p.z, -11.8, 11.8); p.y = clamp(p.y, 0.3, 40);
+    p.x = clamp(p.x, -24.5, 24.5); p.z = clamp(p.z, -22, p.y > 6 ? 16 : 12.4); p.y = clamp(p.y, 0.3, 40);
     this.pos.lerp(p, k); this.tgt.lerp(t, k);
     this.cam.position.copy(this.pos); this.cam.up.set(0, 1, 0);
     if (this.mode === 'top') this.cam.up.set(portrait ? -D : 0, 0, portrait ? 0 : -1);

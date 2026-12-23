@@ -72,7 +72,7 @@ export class Overlay {
         if (e.gk && team === 'A' && !opts.gkPaths) return;
         let seg = [], times = [], s = {};
         let still = 0;
-        const flush = () => { if (seg.length > 3) { const len = seg.reduce((L, p, k) => k ? L + Math.hypot(p[0] - seg[k - 1][0], p[1] - seg[k - 1][1]) : 0, 0); if (len > 0.9) ribbon(seg, times, w, col, 0); } seg = []; times = []; };
+        const flush = () => { if (seg.length > 3) { const len = seg.reduce((L, p, k) => k ? L + Math.hypot(p[0] - seg[k - 1][0], p[1] - seg[k - 1][1]) : 0, 0); if (len > 1.3) ribbon(seg, times, w, col, 0); } seg = []; times = []; };
         for (let t = from; t <= dur; t += 1 / 15) {
           tl.sample(i, t, s);
           const v = Math.hypot(s.vx, s.vz);

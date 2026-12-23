@@ -7,7 +7,7 @@ import { BASE_POS, keepOutOfZone, pointAtDist, goalDist, clamp } from './config.
 import { $, toast, openSheet, closeSheet, setCoach } from './app.js';
 
 const ROLES = ['LA', 'RL', 'RM', 'RR', 'RA', 'KM'];
-const PLAYBOOK = ['jugo', 'kreuzen', 'sperre', 'einlaufen', 'stossen', 'parallel', 'kempa', 'kreuzen', 'stossen', 'parallel'];
+const PLAYBOOK = ['jugo', 'schub', 'kreuzen', 'sperre', 'einlaufen', 'stossen', 'parallel', 'kempa', 'koerper', 'ueberzieher', 'kreuzen', 'stossen', 'parallel'];
 const pick = (a, r) => a[Math.floor(r() * a.length)];
 const DEF_SYS = ['6:0', '6:0', '5:1', '3:2:1', '4:2'];
 

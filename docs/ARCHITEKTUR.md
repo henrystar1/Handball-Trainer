@@ -10,7 +10,8 @@ Reines Browser-Projekt ohne Build-Schritt (ES-Module, three.js lokal in `vendor/
    - Spieler stoßen sich ab (keine Durchdringung); Feldspieler dürfen nur im Sprung in den Torraum.
 3. **Darstellung** (`js/stage.js`) zeigt die Zeitachse zum Zeitpunkt t. Dadurch sind Vor- und Zurückspulen, Zeitlupe und Video-Export ohne Neuberechnung möglich.
    - `js/motion.js` berechnet die Pose: Fußaufsatzpunkte aus der Schrittphase (Füße rutschen nicht), Arme und Rumpf je nach Aktion.
-   - `js/human.js` baut die Figur und löst Arme/Beine mit Zwei-Knochen-IK.
+   - `js/human.js` lädt die Figur (`assets/figur.bin`, erzeugt von `tools/figur/bake.py`) und löst Arme/Beine mit Zwei-Knochen-IK. `await loadFigure()` muss vor `new Stage` laufen.
+   - `js/gang.js` enthält Gangkurven aus Bewegungsaufnahmen, `js/kit.js` Trikots, `js/crowd.js` das Publikum (Instanzen, Bewegung im Shader), `js/reflect.js` die Bodenspiegelung (nur „Hoch“).
    - `js/overlay.js` zeichnet Laufwege als Bänder auf den Boden (Vergangenes abgedunkelt).
    - `js/camera.js` enthält die Perspektiven und die freie Kamera.
 4. **Interaktive Modi** (Trainer, Entscheidungen) erweitern die Simulation während der Anzeige Bild für Bild und schicken Kommandos (`pass`, `move`, `shot`).
@@ -33,6 +34,8 @@ Reines Browser-Projekt ohne Build-Schritt (ES-Module, three.js lokal in `vendor/
 | `game.js` | Ganzes Spiel (Abschnitte, Spielstand, Uhr) |
 | `trainer.js` | Abwehr-Trainer |
 | `decision.js` | Entscheidungstraining, Bewertung der Optionen |
+| `referee.js`, `szenen.js` | Schiedsrichter-Modus (Steuerung, Auswertung, Regelfragen) und seine Szenen |
+| `ton.js` | Pfiff und Jubel (Web Audio) |
 | `quiz.js` | Quizfragen (aus Spielzügen erzeugt + Wissensfragen) |
 | `editor.js` | 2D-Taktiktafel |
 | `video.js` | MP4 per WebCodecs + mp4-muxer, Rückfall MediaRecorder |
@@ -46,4 +49,6 @@ Angriff spielt auf das Tor bei x = +20. x = Länge, z = Breite, y = oben. Links 
 `sw.js` wird von `tools/build-sw.py` erzeugt (Dateiliste + Versions-Hash). **Nach jeder Änderung neu erzeugen**, sonst sehen installierte Apps die neue Version nicht.
 
 ## Tests
+Ohne Browser: `node tests/sim.mjs` (alle Spielzüge × Abwehrsysteme), `node tests/szenen.mjs` (alle Schiri-Szenen). Mit Server auf 8765: `node tests/app.mjs <ordner> ipad|pc|handy` (Bedienung aller Modi), `node tests/shot.mjs`, `node tests/reihe.mjs` (Bewegungsreihen).
+
 `tests/` enthält Playwright-Skripte (Python) für Screenshots im Browser: `python3 -m http.server 8765` starten, dann z. B. `python3 tests/shot.py out.png "play=jugo&cam=tribune" 1280 720 0.5 2.5`.

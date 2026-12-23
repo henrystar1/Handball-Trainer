@@ -27,7 +27,7 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Bewegungen möglichst realistisch (Laufen, Springen, Werfen). Bei „Hoch“ sehr detailliert, bei „Niedrig“ einfachere Figuren für schwächere Geräte
 
 ## Spielzüge
-- Bibliothek: Jugo (Schub: alle verlagern auf eine Seite, der Außen sperrt), Kreuzen, Sperre und Absetzen, Einlaufen zum 2. Kreis, Stoßen, Kempa-Trick, Parallelstoß
+- Bibliothek: Jugo (hohles Kreuz), Schub (alle verlagern auf eine Seite, der Außen sperrt), Kreuzen, Sperre und Absetzen, Einlaufen zum 2. Kreis, Stoßen, Kempa-Trick, Parallelstoß
 - Sonderlagen: Überzahl 6:5, Unterzahl 5:6, 7 gegen 6 (leeres Tor), Freiwurf nach Abpfiff, 7 m
 - Gegenstoß: 1. und 2. Welle
 - Laufwege werden auf dem Boden markiert (Laufweg, Pass gestrichelt, Wurf rot, Sperre gelb)
@@ -104,7 +104,15 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Spielmodus mit technischen Fehlern und Regelverstößen (Schritte, Fuß, Kreis, Fehlpässe) und 7 m.
 - Außen bekommen mehr Platz zum Werfen; Schiedsrichter bewegen sich wie echte Gespanne.
 
+## Absprachen 10. Runde
+- Angreifer stoßen in die Lücke zwischen zwei Abwehrspieler und binden beide.
+- Schiri-Simulator und Regel-Quiz sind ein Modus (ersetzt Runde 5); kein Text über den ganzen Bildschirm.
+- Jugo = hohles Kreuz: RM passt zu RL und läuft ohne Ball nach rechts, RR kreuzt hinter ihm in die Mitte und bekommt den Ball von RL. Schub ist ein eigener Spielzug.
+- Grafik und Bewegung haben Vorrang; muss auf iPad (A16) und PC flüssig bleiben.
+- Abwehr bewegt sich eigenständig, Fouls mit echtem Körperkontakt, 7 m klar erkennbar.
+- Menüs nach Themen sortiert.
+
 ## Offene Punkte / Ideen
-- Echte Bewegungsaufnahmen (z. B. Mixamo) für noch realistischere Figuren
+- Bewegungsaufnahmen auch für Würfe und Paraden (Laufen und Gehen sind schon Aufnahmen)
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen
 - Test auf echtem iPad/iPhone

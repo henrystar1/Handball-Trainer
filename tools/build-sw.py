@@ -2,7 +2,7 @@
 import os, hashlib, json
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 files, h = ['./'], hashlib.sha1()
-for d in ['', 'css', 'js', 'icons', 'vendor', 'vendor/three', 'vendor/three/addons/environments']:
+for d in ['', 'css', 'js', 'icons', 'assets', 'vendor', 'vendor/three']:
     p = os.path.join(root, d)
     for f in sorted(os.listdir(p)):
         fp = os.path.join(p, f)

@@ -1,5 +1,5 @@
 // Offline-Cache (automatisch erzeugt von tools/build-sw.py)
-const VERSION = 'hbt-82ce2f5f8e';
+const VERSION = 'hbt-e029d1202e';
 const FILES = [
 "./",
 "./index.html",
@@ -8,33 +8,40 @@ const FILES = [
 "./js/app.js",
 "./js/camera.js",
 "./js/config.js",
+"./js/crowd.js",
 "./js/decision.js",
 "./js/defdecision.js",
 "./js/defense.js",
 "./js/editor.js",
 "./js/game.js",
+"./js/gang.js",
 "./js/hall.js",
 "./js/human.js",
+"./js/kit.js",
 "./js/motion.js",
 "./js/overlay.js",
 "./js/plays.js",
 "./js/quiz.js",
 "./js/referee.js",
+"./js/reflect.js",
 "./js/sim.js",
 "./js/stage.js",
 "./js/storage.js",
+"./js/szenen.js",
 "./js/textures.js",
+"./js/ton.js",
 "./js/trainer.js",
 "./js/video.js",
 "./icons/icon-180.png",
 "./icons/icon-192.png",
 "./icons/icon-512.png",
 "./icons/maskable-512.png",
+"./assets/figur.bin",
+"./assets/figur.json",
 "./vendor/LIZENZEN.txt",
 "./vendor/mp4-muxer.mjs",
 "./vendor/three/three.core.js",
-"./vendor/three/three.module.js",
-"./vendor/three/addons/environments/RoomEnvironment.js"
+"./vendor/three/three.module.js"
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

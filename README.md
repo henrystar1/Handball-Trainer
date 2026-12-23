@@ -3,11 +3,12 @@
 3D-Lernprogramm für Spielzüge und Abwehrformationen im Handball (Jugend 13–16). Läuft im Browser auf iPad, iPhone und PC, auch offline.
 
 ## Funktionen
-- **Spielzüge**: Jugo (Schub), Kreuzen, Sperre und Absetzen, Einlaufen zum 2. Kreis, Stoßen, Kempa-Trick, Parallelstoß, Überzahl/Unterzahl, 7 gegen 6, Freiwurf nach Abpfiff, 7 m, Gegenstoß 1. und 2. Welle. Abspielen, Zeitlupe, Schritt für Schritt, Laufwege auf dem Boden.
+- **Spielzüge**: Jugo (hohles Kreuz), Schub, Kreuzen, Körpertäuschung, Überzieher, Sperre und Absetzen, Einlaufen zum 2. Kreis, Stoßen, Kempa-Trick, Parallelstoß, Überzahl/Unterzahl, 7 gegen 6, Freiwurf nach Abpfiff, 7 m, Gegenstoß 1. und 2. Welle. Abspielen, Zeitlupe, Schritt für Schritt, Laufwege auf dem Boden.
 - **Perspektiven**: von oben, Tribüne, Trainerbank, hinter dem Angriff, hinter dem Tor, Torwart, hinter einem Spieler, mit den Augen eines Spielers, Ball folgen, frei drehen.
 - **Abwehr**: 6:0, 5:1, 3:2:1, 4:2, 3:3, Manndeckung, 5:0. Feste, nachvollziehbare Regeln (Verschieben, Heraustreten, Helfen, Kreis übernehmen, gesperrt = bleibt hängen), Reaktionszeit ca. 0,3 s.
 - **Abwehr-Trainer**: Angreifer antippen = Pass, aufs Feld tippen = Ballführer läuft dorthin, „Durchspielen“, Wurf mit Torwart. Die Aufgaben der Abwehr werden farbig markiert und erklärt.
 - **Entscheidungstraining**: Situation stoppt beim Ballempfang – werfen, passen oder an den Kreis? Mit Begründung.
+- **Schiedsrichter**: auf dem Feld selbst laufen oder von der Tribüne zuschauen, pfeifen, entscheiden, Zeitlupe; dazwischen Regelfragen.
 - **Quiz**: Laufwege antippen, Passempfänger, wer tritt heraus, Wissensfragen.
 - **Editor**: eigene Spielzüge auf einer Taktiktafel zeichnen (Laufen, Pass, Sperre, Wurf), in 3D ansehen, speichern, per Link teilen.
 - **Video**: MP4 aus jeder Perspektive, 720p bis 4K, Quer-/Hochformat/Quadrat, auf Wunsch in Zeitlupe.

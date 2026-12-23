@@ -5,6 +5,8 @@ import { PLAYS, CATEGORIES, playById, searchPlays, TAG_LIST } from './plays.js';
 import { SYSTEMS, SYSTEM_ORDER } from './defense.js';
 import { VIEWS } from './camera.js';
 import { QUALITY, ROLE_NAMES } from './config.js';
+import { loadFigure } from './human.js';
+import { unlockSound, cheerSound } from './ton.js';
 import * as store from './storage.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -39,7 +41,7 @@ const SCREENS = ['home', 'library', 'mine', 'stage-ui', 'editor', 'settings', 'h
 export function show(id, push = true) {
   if (push && app.screen && app.screen !== id) app.stack.push(app.screen);
   for (const s of SCREENS) $(s).classList.toggle('on', s === id);
-  app.screen = id;
+  app.screen = id; for (const b of document.querySelectorAll('[data-tabgo]')) b.classList.toggle('on', b.dataset.tabgo === id);
   $('view').style.visibility = id === 'stage-ui' || (id === 'home' && app.bg) ? 'visible' : 'hidden';
   if (id === 'home') bgStart(); else if (id !== 'stage-ui') bgStop();
   if (id !== 'stage-ui' && app.mode) { app.mode.close?.(); app.mode = null; }
@@ -55,6 +57,7 @@ export function back() {
 }
 app.back = back;
 document.addEventListener('click', (e) => {
+  const tb = e.target.closest('[data-tabgo]'); if (tb) { if (tb.dataset.tabgo !== app.screen) { if (tb.dataset.tabgo === 'library') renderLibrary(); show(tb.dataset.tabgo, false); } return; }
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
   if (e.target.closest('[data-back]')) back();
 });
@@ -63,7 +66,7 @@ async function go(where) {
   if (where === 'trainer') { await ensureStage(); const { Trainer } = await import('./trainer.js'); startMode(new Trainer(app)); return; }
   if (where === 'decision') { await ensureStage(); const { Decision } = await import('./decision.js'); startMode(new Decision(app)); return; }
   if (where === 'defdecision') { await ensureStage(); const { DefDecision } = await import('./defdecision.js'); startMode(new DefDecision(app)); return; }
-  if (where === 'referee' || where === 'rulequiz') { await ensureStage(); const { Referee } = await import('./referee.js'); startMode(new Referee(app, { quiz: where === 'rulequiz' })); return; }
+  if (['referee', 'rulequiz', 'ref-field', 'ref-stand'].includes(where)) { await ensureStage(); const { Referee } = await import('./referee.js'); startMode(new Referee(app, { view: where === 'ref-field' ? 'feld' : where === 'referee' ? undefined : 'tribuene' })); return; }
   if (where === 'game') { await ensureStage(); const { Game } = await import('./game.js'); startMode(new Game(app)); return; }
   if (where === 'quiz') { await ensureStage(); const { Quiz } = await import('./quiz.js'); startMode(new Quiz(app)); return; }
   if (where === 'library') renderLibrary();
@@ -73,9 +76,10 @@ app.go = go;
 
 // ---------------------------------------------------------------- 3D-Bühne
 let lastT = 0;
-export async function ensureStage(quiet) {
-  if (app.stage) return app.stage;
-  if (!quiet) $('loading').classList.add('on');
+let stageP = null;
+export function ensureStage(quiet) { if (app.stage) return Promise.resolve(app.stage); if (!quiet) $('loading').classList.add('on'); return stageP = stageP || buildStage(); }
+async function buildStage() {
+  try { await loadFigure(); } catch (e) { stageP = null; $('loading').classList.remove('on'); toast('Die Spielerfiguren konnten nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.', 6000); throw e; }
   await new Promise(r => setTimeout(r, 30));
   app.stage = new Stage($('view'), app.settings.quality);
   app.stage.setLabels(app.settings.labels);
@@ -88,13 +92,12 @@ export async function ensureStage(quiet) {
 }
 app.ensureStage = ensureStage;
 // Legende und Joystick immer über der sichtbaren unteren Leiste platzieren
-let layoutT = 0;
+let layoutT = 0, loopT = 0;
 function layoutOverlays() {
   let top = innerHeight;
-  for (const id of ['player-bar', 'trainer-bar', 'ref-bar']) { const el = $(id); if (el && !el.hidden && el.offsetParent) top = Math.min(top, el.getBoundingClientRect().top); }
+  for (const id of ['player-bar', 'trainer-bar']) { const el = $(id); if (el && !el.hidden && el.offsetParent) top = Math.min(top, el.getBoundingClientRect().top); }
   const gap = innerHeight - top + 12;
   $('role-legend').style.bottom = gap + 'px';
-  $('ref-stick').style.bottom = gap + 8 + 'px';
 }
 function loop(now) {
   requestAnimationFrame(loop);
@@ -103,7 +106,7 @@ function loop(now) {
   if (app.screen !== 'stage-ui' || !app.mode || app.exporting) return;
   if ((layoutT -= dt) < 0) { layoutT = 0.4; layoutOverlays(); }
   app.mode.update(dt);
-  app.stage.render(dt);
+  app.stage.render(dt); app.stage.adapt(now - loopT); loopT = now;
 }
 // ---------------------------------------------------------------- Menü-Hintergrund
 function bgStart() {
@@ -135,7 +138,7 @@ export function startMode(m) {
   if (app.mode && app.mode !== m) app.mode.close?.();
   app.mode = m;
   // Standard-Oberfläche
-  $('player-bar').hidden = true; $('trainer-bar').hidden = true; $('question').hidden = true; $('ref-bar').hidden = true; $('ref-stick').hidden = true; $('coach').classList.remove('hide'); $('score').hidden = true;
+  $('player-bar').hidden = true; $('trainer-bar').hidden = true; $('question').hidden = true; $('ref-ui').hidden = true; $('cam-btn').hidden = false; $('coach').classList.remove('hide'); $('score').hidden = true;
   $('sys-btn').hidden = false; $('more-btn').hidden = false; $('stage-sub').textContent = ''; clearSysRow();
   show('stage-ui');
   m.open();
@@ -148,6 +151,7 @@ $('stage-back').onclick = () => back();
 // Umschalter rechts
 function syncToggles() {
   const s = app.settings, st = app.stage; if (!st) return;
+  if (app.mode?.ownView) return;
   const paths = s.paths && !app.mode?.noPaths;
   $('paths-btn').classList.toggle('on', paths); st.overlay.setVisible(paths);
   $('labels-btn').classList.toggle('on', s.labels); st.setLabels(s.labels);
@@ -364,7 +368,8 @@ function renderMine() {
 }
 function renderHome() {
   const n = store.listPlays().length;
-  $('mine-count').textContent = n ? `${n} gespeichert` : 'Gespeichert & geteilt';
+  $('lib-n').textContent = `${PLAYS.length} Spielzüge aus jeder Perspektive`;
+  $('mine-count').textContent = n ? `${n} gespeichert` : 'Noch keine';
 }
 
 // ============================================================================ Einstellungen
@@ -381,6 +386,7 @@ function renderSettings() {
   $('set-labels').checked = s.labels; $('set-labels').onchange = (e) => { s.labels = e.target.checked; store.saveSettings(); };
   $('set-roles').checked = s.roles; $('set-roles').onchange = (e) => { s.roles = e.target.checked; store.saveSettings(); };
   $('set-slow').checked = s.slowShots; $('set-slow').onchange = (e) => { s.slowShots = e.target.checked; store.saveSettings(); };
+  $('set-sound').checked = s.sound !== false; $('set-sound').onchange = (e) => { s.sound = e.target.checked; store.saveSettings(); };
   $('set-bg').checked = s.menuBg; $('set-bg').onchange = (e) => { s.menuBg = e.target.checked; store.saveSettings(); };
   $('set-cam').innerHTML = VIEWS.filter(v => !['player', 'eyes', 'gk', 'free'].includes(v.id)).map(v => `<option value="${v.id}" ${v.id === s.cam ? 'selected' : ''}>${v.name}</option>`).join('');
   $('set-cam').onchange = (e) => { s.cam = e.target.value; store.saveSettings(); };
@@ -461,6 +467,7 @@ if (!isStandalone && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontou
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+addEventListener('pointerdown', unlockSound, { passive: true }); app.onGoal = cheerSound;
 store.requestPersistence();
 show('home', false);
 handleHash();

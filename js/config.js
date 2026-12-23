@@ -3,11 +3,11 @@
 // Die angreifende Mannschaft spielt immer auf das Tor bei x = +20.
 // Blickrichtung des Angriffs = +x, links (aus Sicht des Angriffs) = -z, rechts = +z.
 
-export const HALL = { L: 44, W: 24, H: 8.5, court: { L: 40, W: 20 } };
+export const HALL = { L: 47, W: 25, H: 10.6, court: { L: 40, W: 20 } };
 
 export const GOAL = { x: 20, w: 3, h: 2, d: 1.0, post: 0.08 };
 
-export const LINE_COLOR = '#f0c20a';
+export const LINE_COLOR = '#f6f6f2';
 
 export const BALL_R = 0.093; // Größe 2 (Jugend 13-16)
 

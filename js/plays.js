@@ -11,16 +11,24 @@ export const CATEGORIES = [
 
 export const PLAYS = [
   {
-    id: 'jugo', name: 'Jugo (Schub)', cat: 'ausloese', sys: '6:0', level: 2,
-    desc: 'Alle verlagern auf die rechte Seite, der Rechtsaußen sperrt den Halbverteidiger von außen. Rückraum rechts zieht außen an der Sperre vorbei.',
+    id: 'jugo', name: 'Jugo (hohles Kreuz)', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Kreuzen', 'Rückraum'],
+    desc: 'Kreuzung ohne Ball: RM spielt auf RL und läuft danach ohne Ball nach rechts, die Abwehr geht mit. RR kreuzt hinter RM in die Mitte, bekommt den Ball von RL mit vollem Tempo und stößt in die Lücke.',
+    setup: { att: { ...B, RM: [9.8, 0.2] }, ball: 'RM' },
+    steps: [
+      { dur: 1.0, text: 'RM spielt auf RL. RL stößt in die Lücke zwischen Halb- und Innenverteidiger und bindet beide.', pass: { to: 'RL', at: 0.05 }, moves: { RL: { path: [[11.4, -3.3]], delay: 0.3 } } },
+      { dur: 1.0, text: 'Hohles Kreuz: RM läuft ohne Ball schräg nach rechts und zieht den Innenverteidiger mit. RR startet und kreuzt hinter ihm zur Mitte.', moves: { RM: [[11.0, 1.8], [11.9, 3.6]], RR: { path: [[9.6, 4.2], [9.9, 2.0]], delay: 0.2 }, KM: [[13.9, 2.2]] } },
+      { dur: 0.85, text: 'RL spielt den Ball in den Lauf von RR. Die Mitte ist offen, weil der Block RM gefolgt ist.', pass: { to: 'RR', at: 0.05 }, moves: { RR: [[10.8, 0.6], [11.7, -0.4]], RM: [[12.4, 4.6]], KM: [[13.9, 2.5]] } },
+      { dur: 0.8, text: 'RR stößt mit Tempo durch die Lücke und schließt im Sprung ab.', moves: { RR: [[12.9, -0.7]], KM: [[13.9, 2.7]] }, shot: { at: 0.42, type: 'sprung' } },
+    ],
+  },
+  {
+    id: 'schub', name: 'Schub', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Verlagern', 'Sperre', 'Außen'],
+    desc: 'Der ganze Angriff schiebt auf die rechte Seite und zieht die Abwehr mit. Der Rechtsaußen läuft ein und sperrt den Halbverteidiger von außen, RR stößt außen an der Sperre vorbei.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.6, text: 'Schub: Alle verlagern nach rechts. LA rückt in den Rückraum links ein.',
-        moves: { RL: [[10.2, -1.4]], RM: [[10.4, 2.6]], RR: [[11.4, 5.9]], LA: [[14.5, -7.5], [11.4, -4.8]], KM: [[13.9, 2.4]] } },
-      { dur: 1.1, text: 'Rechtsaußen läuft ein und sperrt den Halbverteidiger von außen.',
-        screens: [{ by: 'RA', on: [13.9, 4.6], side: 1 }], pass: { to: 'RR', at: 0.25 } },
-      { dur: 1.0, text: 'RR zieht außen an der Sperre vorbei – der Halbverteidiger bleibt hängen.',
-        moves: { RR: [[12.7, 6.4], [13.7, 5.6]], RM: [[10.2, 1.6]] } },
+      { dur: 1.5, text: 'Schub: Alle schieben nach rechts. LA rückt in den Rückraum ein, RL nimmt die Mitte.', moves: { RL: [[10.2, -1.4]], RM: [[10.3, 2.4]], RR: [[10.9, 6.0]], LA: [[14.5, -7.5], [11.2, -4.8]], KM: [[13.9, 1.9]] } },
+      { dur: 1.1, text: 'Der Rechtsaußen läuft ein und sperrt den Halbverteidiger von außen. Pass auf RR.', screens: [{ by: 'RA', on: [13.9, 4.5], side: 1 }], pass: { to: 'RR', at: 0.3 } },
+      { dur: 0.95, text: 'RR stößt außen an der Sperre vorbei. Der Halbverteidiger hängt fest, der Außenverteidiger steht allein.', moves: { RR: [[12.2, 6.4], [13.5, 5.9]], RM: [[10.4, 2.0]] } },
       { dur: 0.7, text: 'Abschluss aus kurzer Distanz.', shot: { at: 0.1 } },
     ],
   },
@@ -57,11 +65,11 @@ export const PLAYS = [
   },
   {
     id: 'stossen', name: 'Stoßen (Kettenreaktion)', cat: 'ausloese', sys: '6:0', level: 1,
-    desc: 'Jeder Rückraumspieler stößt in seine Lücke und bindet seinen Gegenspieler, dann Pass nach außen. Am Ende ist der Rechtsaußen frei.',
+    desc: 'Jeder Rückraumspieler stößt in die Lücke zwischen zwei Abwehrspielern und bindet beide, dann Pass nach außen. Am Ende ist der Rechtsaußen frei.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.0, text: 'Pass auf RL, RL stößt zwischen Außen- und Halbverteidiger.', pass: { to: 'RL', at: 0 }, moves: { RL: { path: [[12.3, -4.4]], delay: 0.2 } } },
-      { dur: 1.0, text: 'RL bindet zwei Verteidiger und spielt zurück auf RM, der ebenfalls stößt.', pass: { to: 'RM', at: 0.05 }, moves: { RL: { path: [[10.6, -5.4]], delay: 0.3 }, RM: [[11.9, 0.3]] } },
+      { dur: 1.0, text: 'Pass auf RL, RL stößt zwischen Außen- und Halbverteidiger.', pass: { to: 'RL', at: 0 }, moves: { RL: { path: [[12.2, -5.7]], delay: 0.2 } } },
+      { dur: 1.0, text: 'RL bindet zwei Verteidiger und spielt zurück auf RM, der ebenfalls stößt.', pass: { to: 'RM', at: 0.05 }, moves: { RL: { path: [[10.6, -5.4]], delay: 0.3 }, RM: [[11.9, -0.1]] } },
       { dur: 1.0, text: 'RM bindet den Mittelblock, Pass auf RR – RR stößt.', pass: { to: 'RR', at: 0.1 }, moves: { RM: { path: [[9.8, 0]], delay: 0.35 }, RR: [[12.2, 4.4]] } },
       { dur: 1.0, text: 'RR bindet den Halbverteidiger, Pass auf den Rechtsaußen, der in den Wurfwinkel läuft.', pass: { to: 'RA', at: 0.15 }, moves: { RR: { path: [[10.8, 5.4]], delay: 0.4 }, RA: [[17.9, 7.9], [16.7, 7.0]] } },
       { dur: 0.7, text: 'Abschluss von Außen (Dreher).', shot: { at: 0.12, type: 'dreher' } },
@@ -83,8 +91,8 @@ export const PLAYS = [
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
       { dur: 1.0, text: 'Pass auf RL, der Tempo aufnimmt.', pass: { to: 'RL', at: 0.05 } },
-      { dur: 0.9, text: 'Körpertäuschung: RL macht einen Schritt nach außen – sein Gegenspieler geht mit …', bodyfeint: { at: 0.0, side: -1 }, moves: { RL: [[11.9, -5.6]] } },
-      { dur: 0.9, text: '… und RL zieht mit einem schnellen Schritt nach innen vorbei.', moves: { RL: [[12.6, -3.4]] } },
+      { dur: 0.7, text: 'RL geht mit Tempo an den Halbverteidiger heran.', moves: { RL: [[12.0, -4.6]] } },
+      { dur: 1.0, text: 'Körpertäuschung: großer Schritt nach außen, Oberkörper und Ball gehen mit. Der Gegenspieler fällt darauf herein, RL drückt sich ab und zieht innen vorbei.', bodyfeint: { at: 0.05, side: -1 } },
       { dur: 1.0, text: 'Der Innenverteidiger muss aushelfen und verlässt RM. Pass auf den freien RM.', pass: { to: 'RM', at: 0.1 } },
       { dur: 0.8, text: 'RM wirft aus dem Rückraum.', shot: { at: 0.25 } },
     ],
@@ -280,10 +288,20 @@ PLAYS.push(
     desc: 'RM täuscht nach rechts an und bricht links am Innenverteidiger vorbei durch.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 0.9, text: 'RM geht mit Tempo auf die Abwehr zu.', moves: { RM: [[10.9, 0.2]] } },
-      { dur: 0.8, text: 'Körpertäuschung nach rechts …', bodyfeint: { at: 0.0, side: 1 }, moves: { RM: [[11.6, 0.9]] } },
-      { dur: 0.8, text: '… und schneller Antritt links vorbei.', moves: { RM: [[12.6, -0.8]] } },
-      { dur: 0.7, text: 'Sprungwurf in den Kreis.', shot: { at: 0.05 } },
+      { dur: 0.9, text: 'RM geht mit Tempo auf den Innenverteidiger zu.', moves: { RM: [[11.9, -0.9]] } },
+      { dur: 1.0, text: 'Körpertäuschung: Stemmschritt nach rechts, der Abwehrspieler geht mit – und mit einem explosiven Schritt links an ihm vorbei.', bodyfeint: { at: 0.02, side: 1 } },
+      { dur: 0.7, text: 'Sprungwurf in den Kreis.', shot: { at: 0.02 } },
+    ],
+  },
+  {
+    id: 'ueberzieher', name: 'Überzieher (1 gegen 1)', cat: 'ausloese', sys: '6:0', level: 3, tags: ['Täuschung', '1 gegen 1'],
+    desc: 'RL geht an den Halbverteidiger heran, täuscht nach außen an und zieht den Ball in der Wurfhand im Bogen über den Kopf des Gegners auf die andere Seite. Der Abwehrarm greift ins Leere.',
+    setup: { att: { ...B }, ball: 'RM' },
+    steps: [
+      { dur: 1.0, text: 'Pass auf RL, der Tempo aufnimmt.', pass: { to: 'RL', at: 0.05 } },
+      { dur: 0.7, text: 'RL geht eng an den Halbverteidiger heran.', moves: { RL: [[12.1, -4.5]] } },
+      { dur: 1.0, text: 'Überzieher: Auftakt nach außen, dann führt RL den Ball hoch über den Gegner und setzt den Schritt innen an ihm vorbei.', bodyfeint: { at: 0.05, side: -1, kind: 'ueber' } },
+      { dur: 0.7, text: 'Frei vor dem Tor: Sprungwurf in den Kreis.', shot: { at: 0.02 } },
     ],
   },
   {
@@ -329,7 +347,7 @@ PLAYS.push(
   },
 );
 // Tags der bisherigen Spielzüge
-const TAGS = { jugo: ['Sperre', 'Außen', 'Verlagern'], kreuzen: ['Kreuzen'], sperre: ['Sperre', 'Kreis'], einlaufen: ['Einlaufen', 'Kreis', 'Außen'], stossen: ['Stoßen', 'Außen'], kempa: ['Kempa', 'Außen'], koerper: ['Täuschung', '1 gegen 1'], passtaeuschung: ['Täuschung'], parallel: ['Stoßen'], ueberzahl: ['Überzahl'], unterzahl: ['Unterzahl'], siebengegensechs: ['7 gegen 6', 'Kreis'], freiwurf: ['Freiwurf'], siebenmeter: ['7 m'], welle1: ['Gegenstoß', 'Konter'], welle2: ['Gegenstoß', 'Konter'] };
+const TAGS = { kreuzen: ['Kreuzen'], sperre: ['Sperre', 'Kreis'], einlaufen: ['Einlaufen', 'Kreis', 'Außen'], stossen: ['Stoßen', 'Außen'], kempa: ['Kempa', 'Außen'], koerper: ['Täuschung', '1 gegen 1'], passtaeuschung: ['Täuschung'], parallel: ['Stoßen'], ueberzahl: ['Überzahl'], unterzahl: ['Unterzahl'], siebengegensechs: ['7 gegen 6', 'Kreis'], freiwurf: ['Freiwurf'], siebenmeter: ['7 m'], welle1: ['Gegenstoß', 'Konter'], welle2: ['Gegenstoß', 'Konter'] };
 for (const p of PLAYS) if (!p.tags) p.tags = TAGS[p.id] || [];
 
 // ---------------------------------------------------------------- Gespiegelte Varianten (andere Seite)

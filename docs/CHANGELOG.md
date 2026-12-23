@@ -1,5 +1,17 @@
 # Änderungen
 
+## 1.0.0 – 24.12.2026
+- **Neue Spieler:** durchgehende, realistisch proportionierte Körper mit Gesicht, Haaren, Händen, Trikot, Hose, Stutzen und Schuhen (MakeHuman, CC0); Laufen und Gehen nach echten Bewegungsaufnahmen (CMU)
+- **Neue Halle:** Parkett mit blauem Torraum, Tribünen mit bewegtem Publikum, LED-Banden, Anzeigetafeln, Dachträger, Fenster, Netze, Bänke; auf „Hoch“ spiegelnder Boden. Die App senkt die Auflösung von selbst, wenn es ruckelt
+- **Stoßen in die Lücke:** Angreifer laufen zwischen zwei Abwehrspieler und binden beide, statt auf den Gegner zu laufen
+- **Abwehr:** jeder Abwehrspieler reagiert für sich und verzögert, übergibt weite Laufwege an den Nachbarn und klebt nicht mehr am Gegenspieler; echter Körperkontakt beim Foul; nach dem Pfiff laufen alle aus
+- **Ball, Wurf, Torwart:** Flugbahn mit Schwerkraft und Luftwiderstand, Drall, Netz bewegt sich; Würfe gezielt in die freie Ecke; Torwart mit Hand-, Bein- und Kreuzparade, hält Bälle auch fest
+- **Körpertäuschung und Überzieher** neu; neuer Spielzug „Überzieher (1 gegen 1)“
+- **Jugo (hohles Kreuz)** und **Schub** sind jetzt zwei eigene Spielzüge (57 mit Spiegelungen)
+- **Schiedsrichter:** Simulator und Regel-Quiz sind ein Modus – auf dem Feld oder von der Tribüne, dazwischen Regelfragen. Kleine Anzeigen am Rand statt Textkasten; Pfeife hält das Spiel an, dann entscheidet man. Touch: Joystick unter dem linken Daumen, rechts umsehen, Blick folgt dem Ball. PC: WASD, Maus, Leertaste, 1–8
+- **7 m klar erkennbar:** Werfer wird frei im Sprung zu Boden gerissen oder im Torraum gestoppt; Zeitlupe aus der Nähe mit Markierung
+- **Menü:** vier Bereiche (Spielzüge, Spiel, Training, Schiedsrichter), Bibliothek/Meine/Neu als Reiter; Pfiff und Jubel als Ton (abschaltbar)
+
 ## 0.8.0 – 20.12.2026
 - **Ball fliegt nicht mehr in falsche Richtungen:** Pässe gehen jetzt genau dorthin, wo der Mitspieler den Ball wirklich fängt (vorher flog der Ball zum vorausberechneten Punkt und sprang dann zur Hand – bei 55 von 255 Pässen über 0,9 m, jetzt bei keinem); Fänger laufen kurz vor der Ankunft zum Passziel
 - **Spiel: Rückraum läuft nicht mehr zurück** – nach Anwurf/Aufbau ist die Grundposition im Angriff die Heimposition (vorher liefen Passgeber Richtung Mittellinie zurück)

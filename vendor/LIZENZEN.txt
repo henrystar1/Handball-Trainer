@@ -1,2 +1,4 @@
 three.js 0.187 – MIT License – Copyright 2010-2026 Three.js Authors – https://threejs.org
 mp4-muxer 5.2.2 – MIT License – Copyright (c) 2023 Vanilagy – https://github.com/Vanilagy/mp4-muxer
+Spielerfigur (assets/figur.bin): aus MakeHuman-Grunddaten erzeugt – CC0 1.0 – http://www.makehumancommunity.org
+Gangkurven (js/gang.js): aus der CMU Graphics Lab Motion Capture Database (frei nutzbar) – http://mocap.cs.cmu.edu – The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

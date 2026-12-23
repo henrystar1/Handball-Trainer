@@ -1,12 +1,12 @@
 // 3D-Bühne: Renderer, Halle, Spieler, Ball, Overlays, Kamera. Zeigt eine Zeitachse zum Zeitpunkt t.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { QUALITY, BALL_R, lerp, clamp, REF_KITS, HALL } from './config.js';
-import { buildHall } from './hall.js';
+import { buildHall, arenaEnvironment } from './hall.js';
 import { Human, STAND_Y, BODY } from './human.js';
 import { Motion, makePose, sitPose, coachPose } from './motion.js';
 import { flightPos } from './sim.js';
 import { Overlay, labelSprite } from './overlay.js';
+import { FloorReflection } from './reflect.js';
 import { CameraRig } from './camera.js';
 import { ballTexture } from './textures.js';
 
@@ -15,16 +15,16 @@ const ROLE_COLORS = { 1: 0xff453a, 2: 0xffd60a, 3: 0x0a84ff, 4: 0xbf5af2 };
 export class Stage {
   constructor(canvas, qname = 'medium') {
     const q = this.q = QUALITY[qname] || QUALITY.medium; this.qname = qname;
-    window.__ppm = q.detail === 0 ? 48 : q.detail === 1 ? 72 : 93;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: q.aa, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     r.setPixelRatio(Math.min(devicePixelRatio, q.pr));
-    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92;
     r.shadowMap.enabled = !!q.shadow; r.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = this.scene = new THREE.Scene();
     scene.background = new THREE.Color(0x1a1f26);
-    if (q.detail > 0) { const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = q.detail === 2 ? 0.45 : 0.32; }
+    { const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(arenaEnvironment(), 0.012).texture; scene.environmentIntensity = q.detail ? 0.62 : 0.4; pm.dispose(); }
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.05, 120);
     this.hall = buildHall(scene, q);
+    this.mirrorFloor = q.detail === 2 ? new FloorReflection(r, scene, this.hall.floor) : null;
     this.rig = new CameraRig(this.camera, canvas);
     // Alles Bewegliche liegt in "dyn": für Angriffe auf das andere Tor wird die Gruppe um 180° gedreht
     this.dyn = new THREE.Group(); scene.add(this.dyn); this.mirror = false;
@@ -32,7 +32,7 @@ export class Stage {
     this.pool = new Map(); this.decor = [];
     // Ball
     const bt = ballTexture();
-    this.ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 16), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.55 }));
+    this.ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 20), new THREE.MeshStandardMaterial({ map: bt, bumpMap: bt.userData.bump, bumpScale: 1.2, roughness: 0.6 }));
     this.ball.castShadow = !!q.shadow; scene.add(this.ball);
     // Bodenschatten-Kleckse (auch ohne Schattenkarte gut lesbar)
     this.blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
@@ -40,18 +40,23 @@ export class Stage {
     this.people = []; this.tl = null; this.motion = null;
     this.labels = true; this.highlight = null;
     this.markers = new THREE.Group(); this.dyn.add(this.markers);
-    this._v = new THREE.Vector3();
+    this._v = new THREE.Vector3(); this._sq = new THREE.Quaternion(); this._sa = new THREE.Vector3();
     this.resize();
   }
   blob(size) { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: this.blobTex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.006; m.renderOrder = 1; return m; }
 
+  /** Bleibt die Bildrate zu niedrig, wird die Auflösung stufenweise gesenkt (und nie wieder hektisch erhöht) */
+  adapt(ms) {
+    if (!(ms > 0) || ms > 400 || document.hidden) return; const A = this._ad = this._ad || { n: 0, s: 0, k: 1, skip: 60 }; if (A.skip-- > 0) return; A.s += ms; if (++A.n < 75) return; const avg = A.s / A.n; A.n = A.s = 0;
+    if (avg > 27 && A.k > 0.5) { A.k = Math.max(0.5, A.k * 0.82); this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.q.pr) * A.k); this.resize(); A.skip = 30; }
+  }
   resize(w = innerWidth, h = innerHeight) {
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
 
   /** Zeitachse + Trikots setzen. Figuren werden pro Person wiederverwendet (gleiches Aussehen). */
   setTimeline(tl, kits, opts = {}) {
-    this.tl = tl; this.kits = kits;
+    this.tl = tl; this.kits = kits; this.hiddenIdx = -1;
     this.motion = new Motion(tl);
     this.setMirror(!!opts.mirror);
     const refKit = this.refKit(kits);
@@ -113,7 +118,7 @@ export class Stage {
       for (let k = 0; k < subs; k++) {
         let seed = 7919 * (ti * 10 + k + 3); const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
         const human = new Human({ kit, detail: Math.min(this.q.detail, 1), height: 0.95 + rand() * 0.08, rand, number: [13, 15, 19, 20, 22, 24][k] });
-        human.root.position.set(bx + (k - (subs - 1) / 2) * 1.15, 0, 11.12); human.root.rotation.y = Math.PI;
+        human.root.position.set(bx + (k - (subs - 1) / 2) * 1.24, 0, 11.16); human.root.rotation.y = Math.PI;
         const pose = makePose(); sitPose(pose, k % 3, human.s);
         human.apply(pose); this.scene.add(human.root);
         this.decor.push({ human, pose, kind: 'sit', v: k % 3 });
@@ -139,14 +144,10 @@ export class Stage {
     let flightSeg = seg && seg.type === 'flight' ? seg : null;
     if (flightSeg) flightPos(flightSeg, t, ballPos);
     // Für Fangbewegungen: nächster Flug, der auf diesen Spieler zukommt
-    const ctx = { holder, ballPos: flightSeg ? ballPos : null };
+    const ctx = { holder, seg, ballPos: flightSeg ? ballPos : null, ballY: flightSeg ? ballPos[1] : 1.2 };
     for (let i = 0; i < this.people.length; i++) {
       const P = this.people[i];
-      let c = ctx;
-      if (!flightSeg) { // evtl. Ball kommt bald (Pass gerade abgespielt?) – sonst nichts
-        c = { holder, ballPos: null };
-      }
-      const s = this.motion.compute(i, t, P.pose, c, P.human);
+      const s = this.motion.compute(i, t, P.pose, ctx, P.human);
       P.human.root.position.set(s.x, 0, s.z);
       P.human.root.rotation.y = s.yaw;
       P.human.apply(P.pose);
@@ -168,13 +169,6 @@ export class Stage {
       const prev = tl.ball[tl.ball.indexOf(seg) - 1];
       const bl = clamp((t - seg.t0) / 0.1, 0, 1);
       if (prev && prev.type === 'flight' && bl < 1) { const pw = this.W(prev.to[0], prev.to[2]); b.set(lerp(pw[0], b.x, bl), lerp(prev.to[1], b.y, bl), lerp(pw[1], b.z, bl)); }
-      // Prellen beim schnellen Laufen
-      const s = P.state;
-      if (s.spd > 3.4 && !tl.noDribble.includes(seg.who) && (P.pose.ballMode === 'one' || P.pose.ballOne > 0.9) && t - seg.t0 > 0.5) {
-        const ph = ((t - seg.t0) / 0.5) % 1, y = Math.abs(Math.cos(ph * Math.PI));
-        const m = this.mirror ? -1 : 1;
-        b.y = BALL_R + (b.y - BALL_R) * y; b.x += m * s.vx * 0.06 * (1 - y); b.z += m * s.vz * 0.06 * (1 - y);
-      }
     } else if (flightSeg) {
       // kurze Überblendung von der Hand in die Flugbahn
       const bw = this.W(ballPos[0], ballPos[2]); b.set(bw[0], ballPos[1], bw[1]);
@@ -187,19 +181,27 @@ export class Stage {
       const last = tl.ball[tl.ball.indexOf(seg) - 1];
       if (last?.to) { const lw = this.W(last.to[0], last.to[2]); b.set(lw[0], last.to[1], lw[1]); }
     }
-    this.ball.position.copy(b);
-    this.ball.rotation.x = t * 9; this.ball.rotation.z = t * 5;
+    this.spinBall(b, seg, t);
     this.ballBlob.position.set(b.x, 0.007, b.z); this.ballBlob.scale.setScalar(clamp(1.2 - b.y * 0.25, 0.4, 1.2));
     this.ballW = [b.x, b.y, b.z];
     // Publikum: Jubel bei Toren
-    for (const x of tl.texts) if (x.text === 'goal' && this.t != null && this.t < x.t && t >= x.t) this.hall.crowd.cheer(1);
-    this.hall.crowd.update(performance.now() / 1000);
+    for (const x of tl.texts) if (x.text === 'goal' && this.t != null && this.t < x.t && t >= x.t) { this.hall.crowd.cheer(1); window.__app?.onGoal?.(); }
+    const now = performance.now() / 1000; this.hall.crowd.update(now); this.hall.led.update(now);
     this.overlay.update(t);
     this.t = t;
   }
+  /** Ball drehen: im Flug Rückwärtsdrall quer zur Flugrichtung, am Boden rollt er, in der Hand ruht er */
+  spinBall(b, seg, t) {
+    const o = this.ball.position, dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz), dt = Math.abs(t - (this.t ?? t));
+    if (d > 1e-4 && d < 3 && dt < 0.2 && seg) {
+      const roll = b.y < BALL_R * 1.8, w = seg.type === 'held' ? 0 : roll ? d / BALL_R : -(seg.kind === 'shot' ? 34 : 15) * dt;
+      if (w) this.ball.quaternion.premultiply(this._sq.setFromAxisAngle(this._sa.set(dz / d, 0, -dx / d), w));
+    }
+    o.copy(b);
+  }
   ballHeldPos(P, out) {
     const pose = P.pose;
-    if (pose.ballMode === 'two' && pose.ballLocal) {
+    if ((pose.ballMode === 'two' || pose.ballMode === 'free') && pose.ballLocal) {
       out.copy(pose.ballLocal); P.human.root.localToWorld(out);
       if (pose.ballOne > 0) { const o = P.human.palmWorld(pose.ballHand, this._v2 || (this._v2 = new THREE.Vector3()), BALL_R); out.lerp(o, pose.ballOne); }
       return out;
@@ -219,9 +221,13 @@ export class Stage {
     this.hall.ceiling.visible = this.camera.position.y < HALL.H - 0.2;
     this.updateDecor(this.t || 0);
     // eigenes Schild in Spieler-Sicht ausblenden
-    const pov = this.rig.mode === 'eyes' ? this.rig.playerIdx : -1;
-    this.people.forEach((P, i) => { P.human.root.visible = i !== pov; });
+    const pov = this.rig.mode === 'eyes' ? this.rig.playerIdx : -1, hid = this.hiddenIdx ?? -1;
+    this.people.forEach((P, i) => { P.human.root.visible = i !== pov && i !== hid; if (i === hid) P.blob.visible = false; });
     this.dyn.updateMatrixWorld();
+    if (this.mirrorFloor) { // Laufwege, Ringe und Schilder spiegeln sich nicht
+      this.camera.updateMatrixWorld(); const H = this.mirrorFloor.hide; H.length = 0; H.push(this.overlay.group, this.markers, this.ballBlob); for (const P of this.people) { H.push(P.blob, P.roleRing); if (P.label) H.push(P.label); }
+      this.mirrorFloor.render(this.camera);
+    }
     this.renderer.render(this.scene, this.camera);
   }
 

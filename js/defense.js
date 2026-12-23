@@ -88,7 +88,9 @@ export function defenseTargets(st) {
   // 3) Heraustreten gegen den Ballbesitzer
   let resp = -1;
   if (holder && threat < 13.5) {
-    if (st.keep && st.keep.holder === holder.id && free[st.keep.k]) resp = st.keep.k;
+    const kp = st.keep && st.keep.holder === holder.id && free[st.keep.k] ? st.keep.k : -1;
+    // Zuständig bleibt, wer angefangen hat – aber nur in seinem Raum. Läuft der Angreifer weiter, wird er an den Nachbarn übergeben.
+    if (kp >= 0 && Math.abs(out[kp].lat - holder.z) < 2.1) resp = kp;
     else {
       let best = 1e9;
       D.forEach((d, i) => {
@@ -105,10 +107,13 @@ export function defenseTargets(st) {
       const gz = clamp(holder.z * 0.5, -1.3, 1.3);
       const vx = GOAL.x - holder.x, vz = gz - holder.z, L = Math.hypot(vx, vz) || 1;
       const wing = holder.role === 'LA' || holder.role === 'RA' || Math.abs(holder.z) > 6.8;
-      const gap = holder.role === 'KM' ? 0.55 : wing ? 1.35 : 0.95;
+      const hd = goalDist(holder.x, holder.z), gap = holder.role === 'KM' ? 0.55 : wing ? 1.35 : lerp(0.72, 1.9, clamp((hd - 8.2) / 3.2, 0, 1));
       let p = [holder.x + vx / L * gap, holder.z + vz / L * gap];
       // Außen: der Abwehrspieler nimmt den Weg zur Mitte weg, lässt aber Platz zum Absprung Richtung Tor (Winkel bleibt eng)
       if (wing) { const sz = Math.sign(holder.z) || 1; p[1] -= sz * 0.7; p[0] -= 0.25; }
+      // etwas zur eigenen Seite versetzt: Wurfarm stören, nicht spiegelbildlich am Mann kleben
+      if (!wing && holder.role !== 'KM') p[1] += clamp(out[resp].lat - holder.z, -0.45, 0.45) * 0.7;
+      if (!wing && out[resp].row === 0 && hd > 10.6) { const q = pointAtDist(lerp(out[resp].lat, p[1], 0.6), 7.4); p = q; }
       const dd = goalDist(p[0], p[1]);
       if (dd > 10.2) p = pointAtDist(clamp(p[1], -8.8, 8.8), 10.2);
       p = keepOutOfZone(p, 6.15);
@@ -143,7 +148,10 @@ export function defenseTargets(st) {
     for (const n of [order[k - 1], order[k + 1]]) {
       if (n == null || !free[n] || used.has(n)) continue;
       const o = out[n];
-      const towards = holder.z - o.lat;
+      const towards = holder.z - o.lat, hd = goalDist(holder.x, holder.z), mine = Math.sign(o.lat - holder.z) !== Math.sign(out[resp].lat - holder.z);
+      if (mine && Math.abs(towards) < 2.6 && hd < 9.8 && holder.role !== 'KM') { // Angreifer stößt in die Lücke: auch der Nachbar muss zumachen – zwei sind gebunden
+        const side = Math.sign(o.lat - holder.z) || 1, p = keepOutOfZone(pointAtDist(holder.z + side * 0.80, clamp(hd - 0.75, 6.4, 8.4)), 6.15); out[n] = { ...o, x: p[0], z: p[1], role: 'help', face: [holder.x, holder.z] }; continue;
+      }
       const nz = o.lat + clamp(towards * 0.38, -1.3, 1.3);
       const p = pointAtDist(nz, 6.45);
       out[n] = { ...o, x: p[0], z: p[1], role: 'help' };
