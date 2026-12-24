@@ -50,6 +50,6 @@ Angriff spielt auf das Tor bei x = +20. x = Länge, z = Breite, y = oben. Links 
 `sw.js` wird von `tools/build-sw.py` erzeugt (Dateiliste + Versions-Hash). **Nach jeder Änderung neu erzeugen**, sonst sehen installierte Apps die neue Version nicht.
 
 ## Tests
-Ohne Browser: `node tests/sim.mjs` (alle Spielzüge × Abwehrsysteme), `node tests/szenen.mjs` (alle Schiri-Szenen), `node tests/passung.mjs` (Abstände beim Wurf, Laufwege je Spielzug), `node tests/update.mjs` (Update-Knopf). Mit Server auf 8765: `node tests/app.mjs <ordner> ipad|pc|handy` (Bedienung aller Modi), `node tests/shot.mjs`, `node tests/reihe.mjs` (Bewegungsreihen).
+Ohne Browser: `node tests/sim.mjs` (alle Spielzüge × Abwehrsysteme), `node tests/szenen.mjs` (alle Schiri-Szenen), `node tests/passung.mjs` (Abstände beim Wurf, Laufwege je Spielzug), `node tests/haufen.mjs` (stehen zu viele auf einem Fleck?), `node tests/update.mjs` (Update-Knopf). Mit Server auf 8765: `node tests/app.mjs <ordner> ipad|pc|handy` (Bedienung aller Modi), `node tests/shot.mjs`, `node tests/reihe.mjs` (Bewegungsreihen).
 
 `tests/` enthält Playwright-Skripte (Python) für Screenshots im Browser: `python3 -m http.server 8765` starten, dann z. B. `python3 tests/shot.py out.png "play=jugo&cam=tribune" 1280 720 0.5 2.5`.

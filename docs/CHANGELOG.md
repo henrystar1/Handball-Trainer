@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.2.0 – 24.12.2026
+- **Kreuzen richtig ausgeführt:** RM stößt weit nach links und zieht die Abwehr mit, RL kreuzt mit Abstand dahinter, bekommt den Ball im Lauf und stößt in die freie Mitte; RM läuft auf die Position von RL weiter. Angetäuschtes Kreuzen ebenso
+- **Keine Haufen mehr:** Schub, Sperre und Absetzen, Sperre in der Mitte, Sperre für den Außen, Einlaufen, Doppelpass, 7 gegen 6, 2. Welle und Bodenpass neu aufgebaut; der Kreisläufer räumt den Raum, in den gestoßen wird
+- **Abwehr:** Nachbarn in der Kette halten Abstand; niemand läuft mehr über einen gesperrten Mitspieler hinweg oder zu zweit an einen sperrenden Kreisläufer
+- **Freiwurf und 7 m:** alle Mitspieler bleiben hinter der 9-m-Linie
+
 ## 1.1.0 – 24.12.2026
 - **Ball:** Pässe und Würfe sind schneller und fliegen fast gerade, kaum noch Drehung; Dreher nur noch, wenn ein Spielzug ihn ausdrücklich vorsieht. Kempa, Heber und lange Pässe behalten ihren Bogen
 - **Absprung neben dem Gegner:** Außen und alle anderen Werfer springen in den freien Raum am Abwehrspieler vorbei; der Außenverteidiger steht innen und lässt außen Platz

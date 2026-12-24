@@ -26,20 +26,20 @@ export const PLAYS = [
     desc: 'Der ganze Angriff schiebt auf die rechte Seite und zieht die Abwehr mit. Der Rechtsaußen läuft ein und sperrt den Halbverteidiger von außen, RR stößt außen an der Sperre vorbei.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.5, text: 'Schub: Alle schieben nach rechts. LA rückt in den Rückraum ein, RL nimmt die Mitte.', moves: { RL: [[10.2, -1.4]], RM: [[10.3, 2.4]], RR: [[10.9, 6.0]], LA: [[14.5, -7.5], [11.2, -4.8]], KM: [[13.9, 1.9]] } },
-      { dur: 1.1, text: 'Der Rechtsaußen läuft ein und sperrt den Halbverteidiger von außen. Pass auf RR.', screens: [{ by: 'RA', on: [13.9, 4.5], side: 1 }], pass: { to: 'RR', at: 0.3 } },
-      { dur: 0.95, text: 'RR stößt außen an der Sperre vorbei. Der Halbverteidiger hängt fest, der Außenverteidiger steht allein.', moves: { RR: [[12.2, 6.4], [13.2, 6.8]], RM: [[10.4, 2.0]] } },
+      { dur: 1.5, text: 'Schub: Alle schieben nach rechts. LA rückt in den Rückraum ein, RL nimmt die Mitte.', moves: { RL: [[10.2, -1.4]], RM: [[10.3, 2.0]], RR: [[10.9, 6.0]], LA: [[14.5, -7.5], [11.2, -4.8]], KM: [[13.95, -0.6]] } },
+      { dur: 1.1, text: 'Der Rechtsaußen läuft ein und sperrt den Halbverteidiger von außen. Pass auf RR.', screens: [{ by: 'RA', on: [13.9, 3.8], side: 1 }], pass: { to: 'RR', at: 0.3 } },
+      { dur: 0.95, text: 'RR stößt außen an der Sperre vorbei. Der Halbverteidiger hängt fest, der Außenverteidiger steht allein.', moves: { RR: [[12.0, 7.0], [13.2, 6.6]], RM: [[11.4, 1.9]] } },
       { dur: 0.7, text: 'Abschluss aus kurzer Distanz.', shot: { at: 0.1 } },
     ],
   },
   {
     id: 'kreuzen', name: 'Kreuzen RM – RL', cat: 'ausloese', sys: '6:0', level: 1,
-    desc: 'Rückraum Mitte stößt diagonal nach links, Rückraum links kreuzt hinter ihm durch und bekommt den Ball in die Lücke.',
+    desc: 'RM stößt schräg nach links und zieht die Abwehr mit. RL kreuzt mit Abstand hinter ihm, bekommt den Ball im Lauf und stößt in die frei gewordene Mitte. RM läuft auf die Position von RL weiter, damit das Feld breit bleibt.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.1, text: 'RM stößt diagonal nach links und bindet den Mittelblock. Der Kreisläufer zieht den anderen Innenverteidiger nach rechts.', moves: { RM: [[11.6, -2.2]], RL: { path: [[10.2, -4.6]], delay: 0.3 }, KM: [[13.95, 2.0]] } },
-      { dur: 1.0, text: 'RL kreuzt hinter RM durch, RM spielt den Ball kurz ab.', moves: { RL: [[10.6, -2.9], [11.6, -0.6]], RM: { path: [[10.6, -3.6]], delay: 0.45 } }, pass: { to: 'RL', at: 0.45 } },
-      { dur: 0.9, text: 'RL bricht in die Lücke zwischen den Mittelblockern ein und wirft.', moves: { RL: [[12.9, -0.6]] }, shot: { at: 0.55 } },
+      { dur: 1.1, text: 'RM stößt mit Ball schräg nach links in die Lücke zwischen Halb- und Innenverteidiger. RL startet erst, wenn RM auf ihn zukommt. Der Kreisläufer räumt die Mitte und bindet rechts.', moves: { RM: [[10.6, -1.6], [11.5, -3.3]], RL: { path: [[9.9, -5.2]], delay: 0.1, dur: 0.5 }, KM: [[13.95, 2.7]] } },
+      { dur: 1.0, text: 'Kreuzung: RL läuft mit Abstand hinter RM durch und bekommt den Ball im Lauf. RM zieht den Innenverteidiger mit und läuft weiter nach außen auf die Position von RL.', moves: { RL: [[9.5, -3.4], [10.1, -1.0]], RM: { path: [[11.0, -4.8], [10.4, -5.8]], delay: 0.42 } }, pass: { to: 'RL', at: 0.16 } },
+      { dur: 0.95, text: 'RL stößt mit Tempo in die frei gewordene Mitte und wirft im Sprung.', moves: { RL: [[11.4, 0.1], [12.7, 0.3]] }, shot: { at: 0.68 } },
     ],
   },
   {
@@ -48,8 +48,8 @@ export const PLAYS = [
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
       { dur: 1.1, text: 'Pass auf RL. Der Kreisläufer läuft zum Halbverteidiger und stellt die Sperre auf dessen Innenseite.', pass: { to: 'RL', at: 0 }, screens: [{ by: 'KM', on: [13.9, -4.3], side: 1 }] },
-      { dur: 1.0, text: 'RL zieht innen eng an der Sperre vorbei. Der Halbverteidiger hängt fest, der Innenverteidiger muss heraustreten.', moves: { RL: [[11.6, -3.5], [12.4, -2.4]] } },
-      { dur: 0.9, text: 'Absetzen: Der Kreisläufer dreht sich ab und rollt direkt hinter dem heraustretenden Innenverteidiger in die Lücke.', moves: { KM: [[14.15, -3.0]] }, pass: { to: 'KM', at: 0.5, bounce: true } },
+      { dur: 1.0, text: 'RL zieht innen an der Sperre vorbei Richtung Mitte. Der Halbverteidiger hängt fest, der Innenverteidiger muss heraustreten.', moves: { RL: [[11.0, -3.6], [11.7, -1.7]] } },
+      { dur: 0.9, text: 'Absetzen: Der Kreisläufer dreht sich ab und rollt in die Lücke hinter dem Innenverteidiger. Bodenpass.', moves: { KM: { path: [[14.1, -3.0]], dur: 0.6 } }, pass: { to: 'KM', at: 0.4, bounce: true } },
       { dur: 0.8, text: 'Abschluss vom Kreis – Sprung in den Torraum.', shot: { at: 0.1 } },
     ],
   },
@@ -59,7 +59,7 @@ export const PLAYS = [
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
       { dur: 1.2, text: 'Pass auf RL. Linksaußen startet seinen Einlauf an der Linie.', pass: { to: 'RL', at: 0 }, moves: { LA: { path: [[16.2, -6.4], [14.4, -3.6]], delay: 0.25 }, RL: [[11.6, -4.8]] } },
-      { dur: 1.1, text: 'LA und KM sperren die beiden Innenverteidiger von innen – dazwischen öffnet sich die Mitte. Rückpass auf RM.', screens: [{ by: 'LA', on: [13.8, -1.5], side: 1 }, { by: 'KM', on: [13.8, 1.5], side: -1 }], moves: { RL: [[10.6, -5.2]] }, pass: { to: 'RM', at: 0.2 } },
+      { dur: 1.1, text: 'LA und KM sperren die beiden Innenverteidiger von außen – dazwischen öffnet sich die Mitte. Rückpass auf RM.', screens: [{ by: 'LA', on: [13.8, -1.6], side: -1 }, { by: 'KM', on: [13.8, 1.6], side: 1 }], moves: { RL: [[10.6, -5.2]] }, pass: { to: 'RM', at: 0.2 } },
       { dur: 1.0, text: 'RM stößt in die Lücke – die Mittelblocker sind durch zwei Kreisläufer gebunden.', moves: { RM: [[12.4, 0.2]] }, shot: { at: 0.72 } },
     ],
   },
@@ -145,16 +145,16 @@ export const PLAYS = [
     desc: 'Der Torwart wird gegen einen siebten Feldspieler getauscht. Zwei Kreisläufer binden den Mittelblock.',
     setup: { att: { ...B, KM: [13.8, -1.4], KM2: [13.8, 1.8] }, ball: 'RM', noGK: true },
     steps: [
-      { dur: 1.0, text: 'Mit zwei Kreisläufern sind die Mittelblocker gebunden.', pass: { to: 'RR', at: 0.05 }, moves: { RR: [[11.4, 4.2]] } },
-      { dur: 1.0, text: 'RR spielt zurück, RM stößt zwischen die Kreisläufer.', pass: { to: 'RM', at: 0.15 }, moves: { RM: [[11.4, 0.2]], RR: [[10.6, 5.2]] } },
-      { dur: 0.9, text: 'Der Mittelblock tritt heraus – Anspiel an den zweiten Kreis.', pass: { to: 'KM2', at: 0.2 }, moves: { KM2: [[14.0, 1.0]] } },
+      { dur: 1.0, text: 'Zwei Kreisläufer stehen breit und binden je einen Innenverteidiger. Pass auf RR, der stößt.', pass: { to: 'RR', at: 0.05 }, moves: { RR: [[11.4, 5.0]], KM: [[13.95, -2.4]], KM2: [[13.95, 2.4]] } },
+      { dur: 1.0, text: 'RR spielt zurück, RM stößt genau zwischen die beiden Kreisläufer.', pass: { to: 'RM', at: 0.15 }, moves: { RM: [[11.6, -0.2]], RR: [[10.6, 5.6]] } },
+      { dur: 0.9, text: 'Der Innenverteidiger tritt heraus – Anspiel an den frei gewordenen Kreisläufer.', pass: { to: 'KM2', at: 0.2, bounce: true } },
       { dur: 0.6, text: 'Abschluss vom Kreis.', shot: { at: 0.1 } },
     ],
   },
   {
     id: 'freiwurf', name: 'Freiwurf nach Abpfiff', cat: 'sonder', sys: 'Mauer', fixedSys: true, level: 1,
     desc: 'Direkter Freiwurf von der 9-m-Linie nach dem Schlusspfiff. Die Abwehr stellt eine Mauer.',
-    setup: { att: { LA: [11.2, -6.6], RL: [11.4, -2.8], RM: [10.9, 0.6], RR: [11.4, 3.2], RA: [11.4, 6.6], KM: [11.6, 1.8] }, ball: 'RM' },
+    setup: { att: { LA: [11.2, -6.6], RL: [11.4, -2.8], RM: [10.9, 0.6], RR: [11.4, 4.2], RA: [11.4, 6.6], KM: [10.8, 2.3] }, ball: 'RM', offBall: false },
     steps: [
       { dur: 1.5, text: 'Alle Mitspieler stehen hinter der 9-m-Linie. RM stellt sich an den Ball – ein Fuß muss beim Wurf am Boden bleiben.', moves: { RM: [[10.7, 0.45]] } },
       { dur: 1.0, text: 'Standwurf über die Mauer – kein Absprung erlaubt (direkter Freiwurf nach Abpfiff).', shot: { at: 0.3, type: 'stand' } },
@@ -163,7 +163,7 @@ export const PLAYS = [
   {
     id: 'siebenmeter', name: '7-m-Strafwurf', cat: 'sonder', sys: '6:0', fixedSys: true, level: 1,
     desc: 'Strafwurf von der 7-m-Linie. Die anderen Spieler stehen außerhalb der 9-m-Linie.',
-    setup: { att: { LA: [10.6, -6.4], RL: [10.4, -3.4], RM: [13.0, 0.25], RR: [10.4, 3.4], RA: [10.6, 6.4], KM: [10.6, 1.2] }, ball: 'RM',
+    setup: { att: { LA: [10.6, -6.4], RL: [10.4, -3.4], RM: [13.0, 0.25], RR: [10.4, 3.4], RA: [10.6, 6.4], KM: [10.6, 1.2] }, ball: 'RM', offBall: false,
       defPos: [[10.7, -5.2], [10.6, -2.4], [10.5, -0.9], [10.5, 2.4], [10.7, 5.2], [10.8, 4.0]], freezeDef: true },
     steps: [
       { dur: 1.6, text: 'Werfer steht an der 7-m-Linie, der Torwart darf bis zur 4-m-Linie heraus.' },
@@ -193,8 +193,8 @@ export const PLAYS = [
       defPos: [[14.8, -6.8], [13.5, -2.6], [6.0, -1.0], [13.5, 2.6], [10.5, 6.0], [2.0, 4.0]],
     },
     steps: [
-      { dur: 1.6, text: 'RM treibt den Ball nach vorn, RL und RR laufen breit mit.', moves: { RM: [[7, -0.2]], RL: [[6.5, -4.6]], RR: [[6.5, 4.4]], LA: [[15, -8.2], [17.8, -8.2]], RA: [[17.8, 8.2]], KM: [[6, 1.6], [11.5, 1.0]] } },
-      { dur: 1.0, text: 'Pass auf RL, der Tempo aufnimmt – die Abwehr ist noch nicht sortiert.', pass: { to: 'RL', at: 0.05 }, moves: { RL: [[10.8, -3.6]], RM: [[9.4, 0]], RR: [[9.6, 4.4]], KM: [[13.9, 0.4]] } },
+      { dur: 1.6, text: 'RM treibt den Ball nach vorn, RL und RR laufen breit mit.', moves: { RM: [[7, -0.2]], RL: [[6.5, -4.6]], RR: [[6.5, 4.4]], LA: [[15, -8.2], [17.8, -8.2]], RA: [[17.8, 8.2]], KM: [[6, 2.2], [11.5, 2.0]] } },
+      { dur: 1.0, text: 'Pass auf RL, der Tempo aufnimmt – die Abwehr ist noch nicht sortiert.', pass: { to: 'RL', at: 0.05 }, moves: { RL: [[10.8, -3.6]], RM: [[9.4, 0]], RR: [[9.6, 4.4]], KM: [[13.9, 1.6]] } },
       { dur: 0.7, text: 'Sprungwurf aus dem Lauf.', moves: { RL: [[11.6, -3.2]] }, shot: { at: 0.1 } },
     ],
   },
@@ -218,9 +218,9 @@ PLAYS.push(
     desc: 'RL läuft als zweiter Kreisläufer ein, LA rückt auf die Rückraumposition nach. Zwei Kreisläufer binden die Innenblocker.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.2, text: 'RL läuft zum Kreis ein, LA rückt in den Rückraum nach, KM weicht nach rechts aus.', moves: { RL: [[12.4, -4.0], [14.0, -2.0]], LA: [[14.6, -7.4], [11.2, -5.3]], KM: [[14.0, 1.9]] } },
+      { dur: 1.2, text: 'RL läuft zum Kreis ein, LA rückt in den Rückraum nach, KM weicht nach rechts aus.', moves: { RL: [[12.4, -4.0], [14.0, -2.0]], LA: [[14.6, -7.4], [11.2, -5.3]], KM: [[14.0, 2.7]] } },
       { dur: 1.0, text: 'Pass auf RR, der stößt und die rechte Abwehrseite bindet.', pass: { to: 'RR', at: 0.1 }, moves: { RR: [[11.9, 4.5]] } },
-      { dur: 1.0, text: 'Rückpass auf RM, der in die Mitte stößt.', pass: { to: 'RM', at: 0.1 }, moves: { RM: [[11.8, -0.4]], RR: { path: [[10.8, 5.2]], delay: 0.4 } } },
+      { dur: 1.0, text: 'Rückpass auf RM, der in die Mitte stößt.', pass: { to: 'RM', at: 0.1 }, moves: { RM: [[11.4, 0.4]], RR: { path: [[10.8, 5.2]], delay: 0.4 } } },
       { dur: 0.9, text: 'Bodenpass auf den eingelaufenen RL am Kreis.', pass: { to: 'RL', at: 0.25, bounce: true } },
       { dur: 0.7, text: 'Abschluss vom Kreis.', shot: { at: 0.1 } },
     ],
@@ -230,19 +230,20 @@ PLAYS.push(
     desc: 'RM spielt den Kreisläufer an und bekommt den Ball sofort zurück – die Abwehr ist auf den Kreis fixiert, RM ist frei.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 0.9, text: 'RM geht an und spielt den Kreisläufer mit einem Bodenpass an.', moves: { RM: [[10.9, -0.4]], KM: { path: [[13.9, 1.2]], dur: 0.4 } }, pass: { to: 'KM', at: 0.45, bounce: true } },
-      { dur: 0.9, text: 'Die Abwehr zieht zum Kreis – der KM spielt sofort zurück, RM läuft in den Ball.', pass: { to: 'RM', at: 0.25 }, moves: { RM: [[12.2, -0.7]] } },
+      { dur: 0.9, text: 'RM geht an und spielt den Kreisläufer mit einem Bodenpass an.', moves: { RM: [[10.9, -0.6]], KM: { path: [[13.9, 2.5]], dur: 0.5 } }, pass: { to: 'KM', at: 0.45, bounce: true } },
+      { dur: 0.9, text: 'Die Abwehr zieht zum Kreis – der KM spielt sofort zurück, RM läuft in den Ball.', pass: { to: 'RM', at: 0.25 }, moves: { RM: [[12.3, -1.2]] } },
       { dur: 0.7, text: 'RM wirft aus der Lücke.', shot: { at: 0.25 } },
     ],
   },
   {
     id: 'mittelsperre', name: 'Sperre in der Mitte', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Sperre', 'Kreis'],
-    desc: 'Der Kreisläufer sperrt den Innenverteidiger, RM zieht eng an der Sperre vorbei durch die Mitte.',
+    desc: 'RR stößt und zieht einen Innenverteidiger nach rechts, der Kreisläufer sperrt den anderen. RM bekommt den Rückpass und zieht durch die offene Mitte.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.1, text: 'Der Kreisläufer stellt die Sperre gegen den linken Innenverteidiger.', screens: [{ by: 'KM', on: [13.8, -1.5], side: 1 }], moves: { RM: [[10.6, 0.3]] } },
-      { dur: 1.0, text: 'RM zieht eng an der Sperre vorbei – der Innenverteidiger kommt nicht heraus.', moves: { RM: [[11.6, 0.0], [12.6, -0.6]] } },
-      { dur: 0.7, text: 'Wurf aus der Mitte.', shot: { at: 0.1 } },
+      { dur: 1.0, text: 'Pass auf RR, der in die Lücke zwischen Innen- und Halbverteidiger stößt und beide bindet.', pass: { to: 'RR', at: 0.05 }, moves: { RR: { path: [[11.7, 3.4]], delay: 0.25 } } },
+      { dur: 1.0, text: 'Der Kreisläufer sperrt den anderen Innenverteidiger von außen. Rückpass auf RM, der Anlauf nimmt.', screens: [{ by: 'KM', on: [13.8, -1.6], side: -1 }], pass: { to: 'RM', at: 0.2 }, moves: { RM: { path: [[10.6, 0]], delay: 0.3 }, RR: { path: [[10.6, 5.2]], delay: 0.4 } } },
+      { dur: 0.9, text: 'RM zieht innen an der Sperre vorbei durch die offene Mitte.', moves: { RM: [[12.8, 0.1]] } },
+      { dur: 0.7, text: 'Wurf aus der Mitte.', shot: { at: 0.05 } },
     ],
   },
   {
@@ -275,12 +276,13 @@ PLAYS.push(
   },
   {
     id: 'aussensperre', name: 'Sperre für den Außen', cat: 'ausloese', sys: '6:0', level: 2, tags: ['Sperre', 'Außen'],
-    desc: 'Der Kreisläufer sperrt den Außenverteidiger von innen, der Linksaußen zieht nach innen in den besseren Wurfwinkel.',
+    desc: 'Der Kreisläufer sperrt den Außenverteidiger. Der Linksaußen zieht mit Ball nach innen und zwingt den Halbverteidiger zum Aushelfen – dadurch wird RL frei.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
       { dur: 1.2, text: 'Pass auf RL, der Kreisläufer läuft zum Außenverteidiger und sperrt ihn von innen.', pass: { to: 'RL', at: 0.05 }, screens: [{ by: 'KM', on: [17.4, -7.0], side: 1 }] },
-      { dur: 1.0, text: 'RL spielt den Linksaußen an.', pass: { to: 'LA', at: 0.15 } },
-      { dur: 1.3, text: 'LA zieht vor der Sperre nach innen in den freien Raum und springt in den Kreis.', moves: { LA: [[16.6, -8.0], [14.7, -6.5], [14.5, -5.0]] }, shot: { at: 0.78 } },
+      { dur: 1.0, text: 'RL spielt den Linksaußen an und stößt ohne Ball nach innen – der Halbverteidiger muss mit.', pass: { to: 'LA', at: 0.15 }, moves: { RL: { path: [[10.9, -3.9]], delay: 0.35 } } },
+      { dur: 1.1, text: 'LA zieht vor der Sperre nach innen. Der Außenverteidiger hängt fest, also muss der Halbverteidiger aushelfen – Rückpass auf RL.', moves: { LA: [[16.4, -8.2], [14.4, -7.0]], RL: [[11.3, -3.6]] }, pass: { to: 'RL', at: 0.62 } },
+      { dur: 0.9, text: 'RL stößt in die Lücke, die der Halbverteidiger verlassen hat, und wirft im Sprung.', moves: { RL: [[12.8, -2.6]] }, shot: { at: 0.6 } },
     ],
   },
   {
@@ -318,9 +320,9 @@ PLAYS.push(
     desc: 'RM und RL beginnen ein Kreuzen. RM täuscht den Pass an, die Abwehr übergibt – RM geht selbst durch.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.0, text: 'RM stößt diagonal, RL läuft hinter ihm durch – alles sieht nach Kreuzen aus.', moves: { RM: [[11.4, -1.8]], RL: { path: [[10.4, -3.2], [11.0, -1.2]], delay: 0.3 }, KM: [[13.95, 1.6]] } },
-      { dur: 0.8, text: 'Passtäuschung auf RL: Die Abwehr übergibt und orientiert sich zu RL.', passfeint: { to: 'RL', at: 0.05 } },
-      { dur: 0.9, text: 'RM behält den Ball und zieht selbst durch die Lücke.', moves: { RM: [[12.6, -2.4]] } },
+      { dur: 1.1, text: 'RM stößt schräg nach links, RL startet hinter ihm zur Mitte – alles sieht nach Kreuzen aus. Der Kreisläufer räumt die Mitte.', moves: { RM: [[10.4, -1.2], [11.0, -2.8]], RL: { path: [[9.7, -4.9]], delay: 0.2, dur: 0.6 }, KM: [[13.95, 2.7]] } },
+      { dur: 0.9, text: 'Passtäuschung auf RL, der mit Abstand hinter RM durchläuft: Die Abwehr übergibt und geht mit RL zur Mitte.', passfeint: { to: 'RL', at: 0.05 }, moves: { RL: [[9.3, -2.6], [9.8, 0.8]] } },
+      { dur: 0.9, text: 'RM behält den Ball und zieht selbst durch die Lücke zwischen Halb- und Innenverteidiger. RL sichert auf der freien Position hinten ab.', moves: { RM: [[12.8, -3.4]], RL: [[9.4, 0.6]] } },
       { dur: 0.7, text: 'Abschluss.', shot: { at: 0.05 } },
     ],
   },
@@ -329,7 +331,7 @@ PLAYS.push(
     desc: 'RL stößt in die Lücke, der Kreisläufer setzt sich ab und bekommt einen Bodenpass am Abwehrspieler vorbei.',
     setup: { att: { ...B }, ball: 'RM' },
     steps: [
-      { dur: 1.0, text: 'Pass auf RL, der Richtung Mitte stößt. Der Kreisläufer setzt sich zur Ballseite ab.', pass: { to: 'RL', at: 0.05 }, moves: { RL: { path: [[11.9, -3.0]], delay: 0.2 }, KM: [[14.05, -1.7]] } },
+      { dur: 1.0, text: 'Pass auf RL, der Richtung Mitte stößt. Der Kreisläufer setzt sich zur Ballseite ab.', pass: { to: 'RL', at: 0.05 }, moves: { RL: { path: [[11.6, -3.6]], delay: 0.2 }, KM: [[14.05, -1.7]] } },
       { dur: 0.8, text: 'Bodenpass am Abwehrspieler vorbei an den Kreis.', pass: { to: 'KM', at: 0.3, bounce: true } },
       { dur: 0.7, text: 'Abschluss vom Kreis.', shot: { at: 0.1 } },
     ],

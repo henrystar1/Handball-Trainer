@@ -739,7 +739,7 @@ export class Sim {
   seekGap(i, t, pp) {
     const s = this.st[i], role = this.ents[i].role; s.gap = s.gap || 0;
     let want = 0; const gd = goalDist(pp[0], pp[1]), hasBall = this.holder === i || (this.flight && this.flight.rcv === i);
-    const ok = this.gapOn !== false && role !== 'KM' && role !== 'KM2' && Math.abs(pp[1]) < 6.4 && gd < 11.6 && gd > 6.2 && i !== this.charger && i !== this.zoneWatch && i !== this.freeRun && !(s.noGap > t) && !this.idle(i, t) && !this.st[i].air && !this.result;
+    const ok = this.gapOn !== false && this.sys !== 'Mauer' && role !== 'KM' && role !== 'KM2' && Math.abs(pp[1]) < 6.4 && gd < 11.6 && gd > 6.2 && i !== this.charger && i !== this.zoneWatch && i !== this.freeRun && !(s.noGap > t) && !this.idle(i, t) && !this.st[i].air && !this.result;
     if (ok) {
       const L = this.def.filter(d => goalDist(this.st[d].x, this.st[d].z) < Math.max(9, gd + 0.4) && this.st[d].x > pp[0] - 0.6).sort((a, b) => this.st[a].z - this.st[b].z);
       let best = null, bs = 1e9;

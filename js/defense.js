@@ -99,6 +99,8 @@ export function defenseTargets(st) {
         const latD = Math.abs(o.lat - holder.z);
         const rowBonus = o.row > 0 ? -0.9 : 0; // vorne stehende übernehmen zuerst
         const dist = Math.hypot(d.x - holder.x, d.z - holder.z) * 0.35;
+        // ein gesperrter Mitspieler dazwischen: der Weg ist zu, dann bleibt die Lücke wirklich offen
+        const blocked = D.some((q, j) => j !== i && q.pinned && (q.pinPos[1] - holder.z) * (o.lat - holder.z) > 0 && Math.abs(q.pinPos[1] - holder.z) < latD); if (blocked && latD > 1.6) return;
         const score = latD + rowBonus + dist;
         if (score < best) { best = score; resp = i; }
       });
@@ -122,7 +124,9 @@ export function defenseTargets(st) {
   }
 
   // 4) Kreisläufer und Einläufer (Spieler nah am Torraum) werden von der hinteren Reihe gebunden
-  const inside = A.filter(a => a !== holder && (a.role === 'KM' || a.role === 'KM2' || goalDist(a.x, a.z) < 7.6) && Math.abs(a.z) < 7.2);
+  // wer gerade eine Sperre stellt, ist schon beim gesperrten Abwehrspieler – kein zweiter läuft dorthin
+  const screening = (a) => D.some(d => d.pinned && Math.hypot(d.pinPos[0] - a.x, d.pinPos[1] - a.z) < 1.0);
+  const inside = A.filter(a => a !== holder && !screening(a) && (a.role === 'KM' || a.role === 'KM2' || goalDist(a.x, a.z) < 7.6) && Math.abs(a.z) < 7.2);
   const used = new Set(resp >= 0 ? [resp] : []);
   for (const a of inside) {
     let bi = -1, bd = 1e9;
@@ -156,6 +160,15 @@ export function defenseTargets(st) {
       const p = pointAtDist(nz, 6.45);
       out[n] = { ...o, x: p[0], z: p[1], role: 'help' };
     }
+  }
+
+  // Kette hält Abstand: hintere Reihe steht nie zu dritt auf einem Fleck, Nachbarn lassen mindestens 1,45 m
+  const row = D.map((d, i) => i).filter(i => i !== resp && out[i].row === 0).sort((a, b) => out[a].z - out[b].z), G = 1.45;
+  for (let it = 0; it < 4; it++) for (let k = 0; k + 1 < row.length; k++) {
+    const a = row[k], b = row[k + 1], A0 = out[a], B0 = out[b], az = D[a].pinned ? D[a].pinPos[1] : A0.z, bz2 = D[b].pinned ? D[b].pinPos[1] : B0.z, m = G - (bz2 - az); if (m <= 0) continue;
+    const fa = D[a].pinned || A0.role === 'km', fb = D[b].pinned || B0.role === 'km'; if (fa && fb) continue; const wa = fa ? 0 : fb ? 1 : 0.5;
+    if (wa) { const p = keepOutOfZone(pointAtDist(clamp(A0.z - m * wa, -7.6, 7.6), Math.max(6.35, goalDist(A0.x, A0.z))), 6.15); A0.x = p[0]; A0.z = p[1]; }
+    if (wa < 1) { const p = keepOutOfZone(pointAtDist(clamp(B0.z + m * (1 - wa), -7.6, 7.6), Math.max(6.35, goalDist(B0.x, B0.z))), 6.15); B0.x = p[0]; B0.z = p[1]; }
   }
 
   out.resp = resp >= 0 ? { holder: holder.id, k: resp } : null;

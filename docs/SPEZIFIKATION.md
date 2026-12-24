@@ -118,6 +118,9 @@ Jugend 13–16 Jahre, Bezirks- bis Bezirksoberliga.
 - Abwehr hängt nicht am Mann: gemeinsam mitrutschen, ruhig zurück; die Mitte darf nicht zugestellt sein.
 - Update-Knopf, der alles neu lädt.
 
+## Absprachen 12. Runde
+- Spielzüge breit ausführen: beim Kreuzen Abstand halten, nach der Kreuzung Positionen tauschen, der Kreisläufer räumt den Stoßraum. Kein Haufen aus vier oder mehr Spielern (Prüfung: `tests/haufen.mjs`).
+
 ## Offene Punkte / Ideen
 - Bewegungsaufnahmen auch für Würfe und Paraden (Laufen und Gehen sind schon Aufnahmen)
 - Vereinsinterne Namen und Varianten der Spielzüge (z. B. Jugo) im Editor nachbauen

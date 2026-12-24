@@ -1,6 +1,6 @@
 // Updates: neue Version suchen, alle Dateien frisch vom Server holen und neu laden.
 // Eigene Spielzüge und Einstellungen liegen im localStorage und bleiben unberührt.
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 const parse = (txt) => ({ ver: /VERSION = '([^']+)'/.exec(txt)?.[1], files: JSON.parse(/FILES = (\[[\s\S]*?\]);/.exec(txt)?.[1] || '[]') });
 
 /** Holt alles neu (am Browser-Cache vorbei) und lädt die Seite. report(text, fertig) zeigt den Stand an. */
